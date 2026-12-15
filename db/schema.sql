@@ -1,0 +1,60 @@
+-- Tackboard database schema for Neon Postgres.
+-- Run once in the Neon SQL editor, or run `npm run db:push` instead (same result).
+
+CREATE TABLE IF NOT EXISTS "user" (
+  "id" text PRIMARY KEY,
+  "name" text,
+  "email" text UNIQUE,
+  "emailVerified" timestamp,
+  "image" text
+);
+
+CREATE TABLE IF NOT EXISTS "account" (
+  "userId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "type" text NOT NULL,
+  "provider" text NOT NULL,
+  "providerAccountId" text NOT NULL,
+  "refresh_token" text,
+  "access_token" text,
+  "expires_at" integer,
+  "token_type" text,
+  "scope" text,
+  "id_token" text,
+  "session_state" text,
+  PRIMARY KEY ("provider", "providerAccountId")
+);
+
+CREATE TABLE IF NOT EXISTS "session" (
+  "sessionToken" text PRIMARY KEY,
+  "userId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "expires" timestamp NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "verificationToken" (
+  "identifier" text NOT NULL,
+  "token" text NOT NULL,
+  "expires" timestamp NOT NULL,
+  PRIMARY KEY ("identifier", "token")
+);
+
+CREATE TABLE IF NOT EXISTS "board" (
+  "id" text PRIMARY KEY,
+  "name" text NOT NULL DEFAULT 'Untitled board',
+  "ownerId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "linkRole" text NOT NULL DEFAULT 'none',
+  "linkToken" text NOT NULL,
+  "snapshot" jsonb,
+  "createdAt" timestamp NOT NULL DEFAULT now(),
+  "updatedAt" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "board_owner_idx" ON "board" ("ownerId");
+
+CREATE TABLE IF NOT EXISTS "board_member" (
+  "boardId" text NOT NULL REFERENCES "board"("id") ON DELETE CASCADE,
+  "email" text NOT NULL,
+  "role" text NOT NULL DEFAULT 'editor',
+  "via" text NOT NULL DEFAULT 'invite',
+  "addedAt" timestamp NOT NULL DEFAULT now(),
+  PRIMARY KEY ("boardId", "email")
+);
+CREATE INDEX IF NOT EXISTS "board_member_email_idx" ON "board_member" ("email");

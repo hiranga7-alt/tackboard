@@ -1,0 +1,118 @@
+# Tackboard
+
+An online whiteboard in the spirit of Miro: an infinite canvas with sticky notes, shapes, text, frames, connectors and pen drawing. It has accounts, sharing and live co-editing, and exports to PNG, JPG, PDF and JSON.
+
+- **Next.js 16** (App Router) on **Vercel**
+- **Neon Postgres** + **Drizzle ORM**: users, boards, members, share links, board snapshots
+- **Auth.js v5**: sign in with GitHub, Google and/or an email magic link (Resend)
+- **Liveblocks**: real-time sync, live cursors and per-user undo/redo
+- **Canvas 2D renderer**: draws only what's on screen and skips unreadable text when zoomed out; tested at 60 fps with 5,000 sticky notes
+
+There's also a no-login demo board at `/demo` that saves in the browser.
+
+---
+
+## Deploy to Vercel (about 15 minutes)
+
+### 1. Import the repo
+1. Go to <https://vercel.com/new> and import `tackboard` from GitHub.
+2. Keep the defaults (Framework: Next.js). Don't deploy yet, or let the first deploy run and fail. That's fine.
+
+### 2. Database: Neon
+1. In your Vercel project → **Storage** → **Create Database** → **Neon** (Serverless Postgres) → connect it to the project. Vercel adds `DATABASE_URL` for you.
+   *Or* create a project at <https://neon.tech> and copy its connection string into `DATABASE_URL` yourself.
+2. Create the tables: open the Neon console → **SQL Editor**, paste [`db/schema.sql`](db/schema.sql) and run it.
+   (Or locally: put `DATABASE_URL` in `.env.local` and run `npm run db:push`.)
+
+### 3. Auth secret
+Run `npx auth secret` (or `openssl rand -base64 32`) and add the value as `AUTH_SECRET`.
+
+### 4. Sign-in providers (set up at least one)
+Replace `YOUR-DOMAIN` with your Vercel domain, e.g. `tackboard.vercel.app`.
+
+**GitHub**: <https://github.com/settings/developers> → *New OAuth App*
+- Homepage URL: `https://YOUR-DOMAIN`
+- Callback URL: `https://YOUR-DOMAIN/api/auth/callback/github`
+- Add `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`.
+
+**Google**: <https://console.cloud.google.com/apis/credentials> → *Create credentials → OAuth client ID → Web application*
+- Authorized redirect URI: `https://YOUR-DOMAIN/api/auth/callback/google`
+- Add `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+
+**Email link (optional, also sends invite emails)**: create an API key at <https://resend.com>, verify a sending domain, then add `AUTH_RESEND_KEY` and `EMAIL_FROM` (e.g. `Tackboard <boards@yourdomain.com>`).
+
+### 5. Live co-editing: Liveblocks
+Create a free project at <https://liveblocks.io>, copy the **secret** key (`sk_…`) and add it as `LIVEBLOCKS_SECRET_KEY`.
+
+> Why Liveblocks? Vercel functions can't hold the long-lived WebSocket connections that live editing needs, so a realtime service handles that part. Permissions still come from your Neon database: `/api/liveblocks-auth` checks each person's role before they can join a board, and viewers get read-only access.
+
+### 6. Deploy
+In **Deployments**, redeploy. Open your domain. If anything is missing, the home page lists the variables still needed.
+
+---
+
+## Run locally
+
+```bash
+cp .env.example .env.local   # fill in the values
+npm install
+npm run db:push              # or run db/schema.sql in Neon
+npm run dev                  # http://localhost:3000
+```
+For local OAuth, register `http://localhost:3000/api/auth/callback/github` (or `/google`) as an extra callback URL.
+
+## Environment variables
+
+| Variable | Required | What it's for |
+|---|---|---|
+| `DATABASE_URL` | yes | Neon Postgres connection string |
+| `AUTH_SECRET` | yes | Encrypts sessions |
+| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | one sign-in method | GitHub sign-in |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | one sign-in method | Google sign-in |
+| `AUTH_RESEND_KEY`, `EMAIL_FROM` | optional | Email magic-link sign-in and invite emails |
+| `LIVEBLOCKS_SECRET_KEY` | yes | Real-time sync and cursors |
+
+## How sharing works
+
+- **Owner** creates the board. Only the owner manages sharing and can delete the board.
+- **Invite by email**: adds the address as *Can edit* or *Can view*. The person gets access when they sign in with that email, using any provider. If Resend is set up, they also get an email.
+- **Share link**: off, *anyone signed in with the link can view*, or *…can edit*. Opening the link adds the person as a member. **Reset** makes a new link; turning the link **off** also removes people who joined through it.
+- Viewers can pan, zoom, select and export, but not change anything. This is enforced by Liveblocks room permissions, not just the UI.
+
+## Where data lives
+
+- Board content syncs through Liveblocks. Editors' browsers also save a copy to Neon (`board.snapshot`) a few seconds after changes stop. That copy seeds the room if it's ever empty and powers the dashboard previews, so your boards are never only in Liveblocks.
+- **Export → Board file (.json)** downloads a full copy any time; **Export → Open board file** loads one back in.
+
+## Project layout
+
+```
+src/
+  auth.ts                     Auth.js config (providers, Drizzle adapter)
+  app/
+    page.tsx                  Landing + sign in
+    boards/page.tsx           Dashboard: your boards and shared boards
+    b/[id]/page.tsx           Board page: access check, share-link join
+    demo/page.tsx             No-login local demo
+    actions.ts                Server actions: create/rename/delete, sharing
+    api/liveblocks-auth/      Grants Liveblocks room access from DB roles
+    api/boards/[id]/snapshot  Saves board copies to Neon
+  board/
+    engine.ts                 Canvas engine: tools, pointer, keyboard, rendering loop
+    draw.ts                   Drawing, geometry, hit-testing (shared with export)
+    store.ts                  LiveStore (Liveblocks) and MemoryStore (demo)
+    export.ts                 PNG / JPG / PDF / JSON export
+    BoardCanvas.tsx           Toolbars, context bar, menus, dialogs
+    LiveBoard.tsx             Liveblocks connection, presence, autosave
+    ShareDialog.tsx           Invite people, roles, share link
+  lib/                        db, schema, access rules, helpers
+db/schema.sql                 Tables for Neon
+```
+
+## Keyboard shortcuts
+
+`V` select · `H` hand (or hold Space) · `N` sticky · `T` text · `R` rectangle · `O` ellipse · `C` connector · `P` pen · `F` frame · `Enter`/double-click edit · `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo · `Ctrl+D` duplicate · `Ctrl+C`/`V` copy/paste · `Delete` · arrows nudge · `Shift+1` fit · `+`/`-` zoom.
+
+## Ideas for next steps
+
+Comments and @mentions, image uploads (Vercel Blob), templates, version history from snapshots, SVG export, a minimap, and voting/timers for workshops.
