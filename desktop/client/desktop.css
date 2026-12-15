@@ -1,0 +1,4 @@
+.save { font-size: 13px; font-weight: 600; color: var(--mute); padding: 0 10px; white-space: nowrap; }
+.save.saving { color: var(--mute); }
+.save.error { color: #d1242f; }
+.newcard:disabled { opacity: 0.6; cursor: progress; }

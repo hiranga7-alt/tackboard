@@ -1,0 +1,58 @@
+# Builds Tackboard Desktop for Windows, macOS and Linux.
+# Run it from the Actions tab ("Run workflow"), or push a tag like v1.0.1
+# to also publish the downloads on a GitHub Release.
+name: Desktop builds
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node desktop/build.mjs windows   # on Windows this also sets the icon and file details
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item release/Tackboard-windows-x64.exe pkg/
+          Compress-Archive -Path pkg/* -DestinationPath Tackboard-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Tackboard-Windows, path: Tackboard-Windows.zip }
+
+  mac-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node desktop/build.mjs mac mac-intel linux
+      - run: |
+          cd release
+          zip -9 ../Tackboard-macOS.zip Tackboard-macos-arm64 Tackboard-macos-x64
+          tar -czf ../Tackboard-Linux-x64.tar.gz Tackboard-linux-x64
+      - uses: actions/upload-artifact@v4
+        with: { name: Tackboard-macOS-Linux, path: "Tackboard-*.*" }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, mac-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Tackboard-Windows.zip
+            Tackboard-macOS.zip
+            Tackboard-Linux-x64.tar.gz

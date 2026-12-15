@@ -1,6 +1,8 @@
 import { currentUser } from "@/auth";
 import { canEdit, getAccess } from "@/lib/access";
-import { importMiroBoard, MiroError } from "@/lib/miro";
+import { put } from "@vercel/blob";
+import { randomId } from "@/lib/id";
+import { embedImage, importMiroBoard, MiroError, type ImageSaver } from "@/lib/miro";
 
 export const maxDuration = 60;
 
@@ -16,7 +18,13 @@ export async function POST(req: Request) {
   const { role } = await getAccess(target, user);
   if (!canEdit(role)) return new Response("You can't add to this board", { status: 403 });
   try {
-    return Response.json(await importMiroBoard(board, token, target));
+    const save: ImageSaver = process.env.BLOB_READ_WRITE_TOKEN
+      ? async (buf, type) => {
+          const ext = type.split("/")[1].replace("jpeg", "jpg").replace("svg+xml", "svg");
+          return (await put(`boards/${target}/miro-${randomId(12)}.${ext}`, buf, { access: "public", contentType: type })).url;
+        }
+      : embedImage;
+    return Response.json(await importMiroBoard(board, token, save));
   } catch (e) {
     if (e instanceof MiroError) return new Response(e.message, { status: e.status });
     return new Response("Couldn't reach Miro. Try again in a moment.", { status: 502 });

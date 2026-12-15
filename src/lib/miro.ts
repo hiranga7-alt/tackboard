@@ -1,6 +1,4 @@
-import { put } from "@vercel/blob";
 import type { Item, ShapeKind } from "@/board/types";
-import { randomId } from "./id";
 
 /* Converts a board read through Miro's REST API (v2) into Tackboard items. */
 
@@ -102,7 +100,13 @@ export class MiroError extends Error {
   }
 }
 
-export async function importMiroBoard(boardInput: string, token: string, targetBoardId: string) {
+/** Saves image bytes somewhere and returns a URL for the board, or null to skip. */
+export type ImageSaver = (buf: ArrayBuffer, type: string) => Promise<string | null>;
+
+/** Embeds small images as data URLs (used when there's no file storage). */
+export const embedImage: ImageSaver = async (buf, type) => (buf.byteLength > 350_000 ? null : `data:${type};base64,${Buffer.from(buf).toString("base64")}`);
+
+export async function importMiroBoard(boardInput: string, token: string, saveImage: ImageSaver = embedImage) {
   const boardId = parseBoardId(boardInput);
   if (!boardId) throw new MiroError("Paste a Miro board link.");
   const headers = { Authorization: `Bearer ${token.trim()}`, Accept: "application/json" };
@@ -161,14 +165,7 @@ export async function importMiroBoard(boardInput: string, token: string, targetB
       if (!img.ok) return null;
       const type = (img.headers.get("content-type") || "image/png").split(";")[0];
       if (!type.startsWith("image/")) return null;
-      const buf = await img.arrayBuffer();
-      if (process.env.BLOB_READ_WRITE_TOKEN) {
-        const ext = type.split("/")[1].replace("jpeg", "jpg").replace("svg+xml", "svg");
-        const b = await put(`boards/${targetBoardId}/miro-${randomId(12)}.${ext}`, buf, { access: "public", contentType: type });
-        return b.url;
-      }
-      if (buf.byteLength > 350_000) return null; // too big to embed without Blob storage
-      return `data:${type};base64,${Buffer.from(buf).toString("base64")}`;
+      return await saveImage(await img.arrayBuffer(), type);
     } catch {
       return null;
     }

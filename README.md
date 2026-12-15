@@ -55,6 +55,22 @@ In **Deployments**, redeploy. Open your domain. If anything is missing, the home
 
 ---
 
+## Desktop app (offline .exe)
+
+Tackboard also runs as a standalone app for **Windows, macOS and Linux**: one executable that starts a small local server and opens the board in your browser. No accounts, database or internet needed; boards are saved as files on the computer.
+
+- **Windows:** double-click `Tackboard-windows-x64.exe`. SmartScreen may warn the first time (unsigned app): *More info → Run anyway*. Boards live in `%APPDATA%\Tackboard`.
+- **macOS:** right-click `Tackboard-macos-arm64` (Apple Silicon) or `Tackboard-macos-x64` (Intel) → *Open* → *Open*. Boards live in `~/Library/Application Support/Tackboard`.
+- **Linux:** `./Tackboard-linux-x64`. Boards live in `~/.local/share/tackboard`.
+
+A console/Terminal window stays open while it runs; click **Quit** on the boards page or close that window to stop. Opening the app again while it's running just opens another browser tab. Everything in the toolbar works offline, including image upload, export to PNG/JPG/PDF/JSON and Miro `.rtb` import; "Import from a Miro board link" needs internet.
+
+The server only listens on `127.0.0.1` and rejects requests from other websites, so nothing on the network can reach your boards. Settings: `TACKBOARD_PORT` (default 7420), `TACKBOARD_DATA` (data folder), `--no-open`.
+
+**Build it yourself:** `npm ci && npm run desktop:build` writes all four executables to `release/` (or `npm run desktop:build -- windows`). Or run the **Desktop builds** workflow in GitHub Actions; pushing a tag such as `v1.0.0` also publishes the downloads on a GitHub Release.
+
+Code: `desktop/server.ts` (local server and file storage), `desktop/client/main.tsx` (boards list and board page), `desktop/build.mjs` (bundling and compiling with esbuild + Bun).
+
 ## Run locally
 
 ```bash
