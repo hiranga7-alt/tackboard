@@ -2,13 +2,14 @@
 
 import { createClient, LiveMap, type JsonObject, type Room } from "@liveblocks/client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { renameBoard } from "@/app/actions";
 import { BoardCanvas } from "./BoardCanvas";
 import type { BoardEngine } from "./engine";
 import { Icon } from "./icons";
 import { ShareDialog } from "./ShareDialog";
 import { LiveStore } from "./store";
+import { serverUploader } from "./images";
 import type { Item, OtherUser, Pt } from "./types";
 
 type Presence = { cursor: Pt | null; sel: string[] };
@@ -22,9 +23,10 @@ type Props = {
   name: string;
   role: "owner" | "editor" | "viewer";
   snapshot: Item[];
+  me: string;
 };
 
-export function LiveBoard({ boardId, name: initialName, role, snapshot }: Props) {
+export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Props) {
   const [store, setStore] = useState<LiveStore | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("connecting");
@@ -34,6 +36,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot }: Props)
   const engRef = useRef<BoardEngine | null>(null);
   const roomRef = useRef<Room | null>(null);
   const readonly = role === "viewer";
+  const uploader = useMemo(() => serverUploader(boardId), [boardId]);
 
   useEffect(() => {
     const { room, leave } = getClient().enterRoom(`board:${boardId}`, {
@@ -148,6 +151,13 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot }: Props)
               }
         }
         onEngine={onEngine}
+        uploader={uploader}
+        me={me}
+        miroImport={async (board, token) => {
+          const res = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board, token, target: boardId }) });
+          if (!res.ok) throw new Error((await res.text()) || "Import failed");
+          return res.json();
+        }}
         left={
           <Link href="/boards" className="ib" title="All boards" aria-label="All boards">
             <Icon name="back" />

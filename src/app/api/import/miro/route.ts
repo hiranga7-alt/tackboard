@@ -1,0 +1,24 @@
+import { currentUser } from "@/auth";
+import { canEdit, getAccess } from "@/lib/access";
+import { importMiroBoard, MiroError } from "@/lib/miro";
+
+export const maxDuration = 60;
+
+/**
+ * Reads a Miro board through Miro's REST API and returns it as Tackboard items.
+ * The access token is used for this request only and is never stored.
+ */
+export async function POST(req: Request) {
+  const user = await currentUser();
+  if (!user) return new Response("Sign in first", { status: 401 });
+  const { board, token, target } = (await req.json().catch(() => ({}))) as { board?: string; token?: string; target?: string };
+  if (!board || !token || !target) return new Response("Board link and access token are required", { status: 400 });
+  const { role } = await getAccess(target, user);
+  if (!canEdit(role)) return new Response("You can't add to this board", { status: 403 });
+  try {
+    return Response.json(await importMiroBoard(board, token, target));
+  } catch (e) {
+    if (e instanceof MiroError) return new Response(e.message, { status: e.status });
+    return new Response("Couldn't reach Miro. Try again in a moment.", { status: 502 });
+  }
+}

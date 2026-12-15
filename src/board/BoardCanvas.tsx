@@ -4,53 +4,54 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BoardEngine, type UIState } from "./engine";
 import { exportBoard } from "./export";
 import { sanitize } from "./draw";
+import { prepareImage, type Uploader } from "./images";
+import { importRtb } from "./importRtb";
 import type { Store } from "./store";
-import { COLORS, type Tool } from "./types";
+import { Toolbar } from "./Toolbar";
+import { COLORS, SHAPES, type Item, type ShapeKind } from "./types";
 import { Icon } from "./icons";
 
-const TOOLS: [Tool, string, string][] = [
-  ["select", "V", "Select"],
-  ["hand", "H", "Hand"],
-  ["sticky", "N", "Sticky note"],
-  ["text", "T", "Text"],
-  ["rect", "R", "Rectangle"],
-  ["ellipse", "O", "Ellipse"],
-  ["line", "C", "Connector"],
-  ["pen", "P", "Pen"],
-  ["frame", "F", "Frame"],
-];
+export type MiroImporter = (board: string, token: string) => Promise<{ name: string; items: Item[]; skipped: number }>;
 
 type Props = {
   store: Store;
   readonly?: boolean;
   name: string;
   onRename?: (name: string) => void;
-  /** Left side of the top bar, after the board name (e.g. back link). */
+  /** Left side of the top bar, before the board name (e.g. back link). */
   left?: ReactNode;
   /** Right side of the top bar (e.g. avatars, Share). */
   right?: ReactNode;
   onEngine?: (e: BoardEngine) => void;
-  initialFit?: boolean;
+  uploader: Uploader;
+  miroImport?: MiroImporter;
+  me?: string;
 };
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, initialFit = true }: Props) {
+type Modal = null | "help" | "file" | "miro";
+
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
   const ctxRef = useRef<HTMLDivElement>(null);
+  const imgInput = useRef<HTMLInputElement>(null);
+  const rtbInput = useRef<HTMLInputElement>(null);
   const [eng, setEng] = useState<BoardEngine | null>(null);
   const [ui, setUi] = useState<UIState | null>(null);
-  const [modal, setModal] = useState<null | "help" | "file">(null);
+  const [modal, setModal] = useState<Modal>(null);
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [title, setTitle] = useState(name);
   useEffect(() => setTitle(name), [name]);
 
   useEffect(() => {
     const e = new BoardEngine(wrapRef.current!, canvasRef.current!, edRef.current!, store, readonly);
     e.onUI = setUi;
+    if (me) e.me = me;
     e.mount();
-    if (initialFit) requestAnimationFrame(() => e.fit());
+    requestAnimationFrame(() => e.fit());
     setEng(e);
     onEngine?.(e);
     return () => e.destroy();
@@ -63,11 +64,86 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   }, [eng, modal]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2800);
+    const t = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(t);
   }, [toast]);
 
-  // context toolbar placement
+  /* ---------- images: upload button, drag & drop, paste ---------- */
+  const addImages = async (files: File[], at?: { x: number; y: number }) => {
+    if (!eng || readonly) return;
+    const imgs = files.filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) return;
+    setBusy(imgs.length > 1 ? `Uploading ${imgs.length} images…` : "Uploading image…");
+    try {
+      for (const [i, f] of imgs.entries()) {
+        const { blob, w, h } = await prepareImage(f);
+        const src = await uploader(blob);
+        eng.addImage(src, w, h, at ? { x: at.x + i * 30, y: at.y + i * 30 } : undefined);
+      }
+    } catch (e) {
+      setToast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  useEffect(() => {
+    if (!eng || readonly) return;
+    const el = wrapRef.current!;
+    const over = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      const files = [...(e.dataTransfer?.files ?? [])];
+      if (!files.length) return;
+      e.preventDefault();
+      if (files.length === 1 && /\.rtb$/i.test(files[0].name)) return void runRtb(files[0]);
+      if (files.length === 1 && /\.json$/i.test(files[0].name)) return void files[0].text().then(loadJson);
+      const r = canvasRef.current!.getBoundingClientRect();
+      addImages(files, { x: (e.clientX - r.left - eng.view.x) / eng.view.z, y: (e.clientY - r.top - eng.view.y) / eng.view.z });
+    };
+    const paste = (e: ClipboardEvent) => {
+      if ((e.target as HTMLElement).closest?.("input,textarea")) return;
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (files.length) {
+        e.preventDefault();
+        addImages(files);
+      }
+    };
+    el.addEventListener("dragover", over);
+    el.addEventListener("drop", drop);
+    window.addEventListener("paste", paste);
+    return () => {
+      el.removeEventListener("dragover", over);
+      el.removeEventListener("drop", drop);
+      window.removeEventListener("paste", paste);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eng, readonly]);
+
+  /* ---------- imports ---------- */
+  const loadJson = (text: string) => {
+    const d = JSON.parse(text);
+    const items = sanitize(Array.isArray(d) ? d : d.items);
+    eng?.replaceAll(items);
+    setModal(null);
+    setToast(`Loaded ${items.length} items. Ctrl+Z undoes it.`);
+  };
+  const runRtb = async (file: File) => {
+    if (!eng) return;
+    setMenu(false);
+    setBusy("Reading Miro backup…");
+    try {
+      const r = await importRtb(file, uploader, (d, t) => setBusy(`Importing images ${d} of ${t}…`));
+      eng.insertCentered(r.items);
+      setToast(r.encrypted ? `Imported "${r.name}": ${r.images} images. Miro encrypts the rest of an .rtb backup, so the layout couldn't be read.` : `Imported ${r.images} images from "${r.name}".`);
+    } catch (e) {
+      setToast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /* ---------- context toolbar ---------- */
   const [ctxPos, setCtxPos] = useState<{ left: number; top: number } | null>(null);
   useEffect(() => {
     const r = ui?.selRect,
@@ -79,7 +155,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       ch = el.offsetHeight;
     let top = r.y - ch - 14;
     if (top < 70) top = r.y + r.h + 14;
-    setCtxPos({ left: Math.max(12, Math.min(W - cw - 12, r.x + r.w / 2 - cw / 2)), top: Math.max(70, Math.min(H - ch - 70, top)) });
+    setCtxPos({ left: Math.max(70, Math.min(W - cw - 12, r.x + r.w / 2 - cw / 2)), top: Math.max(70, Math.min(H - ch - 70, top)) });
   }, [ui]);
 
   const doExport = async (f: "png" | "jpg" | "pdf" | "json", selection: boolean) => {
@@ -87,14 +163,21 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     setMenu(false);
     const items = selection ? eng.selected() : store.list();
     if (!items.length) return setToast("Nothing to export yet.");
+    setBusy("Exporting…");
     try {
       await exportBoard(f, items, (id) => store.get(id), title);
     } catch (err) {
       setToast((err as Error).message);
+    } finally {
+      setBusy(null);
     }
   };
 
-  const showCtx = ui && ui.selCount > 0 && !ui.editing && !ui.busy;
+  const showCtx = ui && ui.selCount > 0 && !ui.editing && !ui.busy && ui.tool === "select";
+  const types = ui?.selTypes ?? [];
+  const lineSel = types.includes("line");
+  const strokeSel = types.includes("path") || lineSel;
+  const ln = ui?.selLine;
 
   return (
     <div className="board-root">
@@ -117,33 +200,23 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           />
           {readonly && <span className="badge">View only</span>}
         </div>
-        {!readonly && (
-          <div className="bar panel">
-            <button className="ib" onClick={() => eng?.undo()} disabled={!ui?.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
-              <Icon name="undo" />
-            </button>
-            <button className="ib" onClick={() => eng?.redo()} disabled={!ui?.canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
-              <Icon name="redo" />
-            </button>
-          </div>
-        )}
         <div className="sp" />
         <div className="bar panel">
           {right}
           <div className="menu-wrap">
             <button className="tb" onClick={() => setMenu(!menu)} aria-expanded={menu}>
-              Export
+              Import / Export
             </button>
             {menu && (
               <div className="menu panel" role="menu" onMouseLeave={() => setMenu(false)}>
-                <p className="menu-h">Whole board</p>
+                <p className="menu-h">Export whole board</p>
                 <button onClick={() => doExport("png", false)}>PNG image</button>
                 <button onClick={() => doExport("jpg", false)}>JPG image</button>
                 <button onClick={() => doExport("pdf", false)}>PDF document</button>
                 <button onClick={() => doExport("json", false)}>Board file (.json)</button>
                 {!!ui?.selCount && (
                   <>
-                    <p className="menu-h">Selection only</p>
+                    <p className="menu-h">Export selection</p>
                     <button onClick={() => doExport("png", true)}>PNG image</button>
                     <button onClick={() => doExport("jpg", true)}>JPG image</button>
                     <button onClick={() => doExport("pdf", true)}>PDF document</button>
@@ -152,14 +225,9 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
                 {!readonly && (
                   <>
                     <p className="menu-h">Import</p>
-                    <button
-                      onClick={() => {
-                        setMenu(false);
-                        setModal("file");
-                      }}
-                    >
-                      Open board file…
-                    </button>
+                    <button onClick={() => (setMenu(false), setModal("file"))}>Tackboard file (.json)…</button>
+                    <button onClick={() => rtbInput.current?.click()}>Miro backup (.rtb)…</button>
+                    {miroImport && <button onClick={() => (setMenu(false), setModal("miro"))}>From a Miro board link…</button>}
                   </>
                 )}
               </div>
@@ -171,16 +239,9 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         </div>
       </header>
 
-      {!readonly && (
-        <nav className="tools panel" aria-label="Tools">
-          {TOOLS.map(([t, k, label]) => (
-            <button key={t} className="tool" aria-pressed={ui?.tool === t} title={`${label} (${k})`} aria-label={label} onClick={() => eng?.setTool(t)}>
-              <Icon name={t} />
-              <span className="k">{k}</span>
-            </button>
-          ))}
-        </nav>
-      )}
+      {!readonly && <Toolbar eng={eng} ui={ui} onUpload={() => imgInput.current?.click()} />}
+      <input ref={imgInput} type="file" accept="image/*" multiple hidden onChange={(e) => (addImages([...(e.target.files ?? [])]), (e.target.value = ""))} />
+      <input ref={rtbInput} type="file" accept=".rtb" hidden onChange={(e) => (e.target.files?.[0] && runRtb(e.target.files[0]), (e.target.value = ""))} />
 
       <div className="zoom panel">
         <button className="ib" onClick={() => eng?.zoomCenter(1 / 1.2)} aria-label="Zoom out" title="Zoom out (−)">
@@ -198,21 +259,55 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       </div>
 
       {!readonly && (
-        <div
-          ref={ctxRef}
-          className="ctx panel"
-          style={{ visibility: showCtx && ctxPos ? "visible" : "hidden", left: ctxPos?.left ?? -9999, top: ctxPos?.top ?? -9999 }}
-        >
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              className="sw"
-              aria-label={`Colour ${c}`}
-              aria-pressed={ui?.selColor === c}
-              style={{ background: c === "ink" ? "var(--ink)" : c }}
-              onClick={() => eng?.setColor(c)}
-            />
-          ))}
+        <div ref={ctxRef} className="ctx panel" style={{ visibility: showCtx && ctxPos ? "visible" : "hidden", left: ctxPos?.left ?? -9999, top: ctxPos?.top ?? -9999 }}>
+          {!types.every((t) => t === "image") &&
+            COLORS.map((c) => (
+              <button key={c} className="sw" aria-label={`Colour ${c}`} aria-pressed={ui?.selColor === c} style={{ background: c === "ink" ? "var(--ink)" : c }} onClick={() => eng?.setColor(c)} />
+            ))}
+          {types.includes("shape") && (
+            <>
+              <button className="sw none" aria-label="No fill" aria-pressed={ui?.selColor === "none"} onClick={() => eng?.setColor("none")} title="No fill" />
+              <span className="sep" />
+              <select className="mini" value={ui?.selShape ?? "rect"} aria-label="Shape" onChange={(e) => eng?.updateSelected((i) => (i.type === "shape" ? { shape: e.target.value as ShapeKind } : null))}>
+                {SHAPES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          {lineSel && ln && (
+            <>
+              <span className="sep" />
+              {(["straight", "elbow", "curve"] as const).map((r) => (
+                <button key={r} className="ib sm" aria-pressed={ln.route === r} title={`${r} line`} aria-label={`${r} line`} onClick={() => eng?.updateSelected((i) => (i.type === "line" ? { route: r } : null))}>
+                  <Icon name={`route-${r}`} size={18} />
+                </button>
+              ))}
+              <span className="sep" />
+              {(["none", "end", "both"] as const).map((a) => (
+                <button key={a} className="ib sm" aria-pressed={ln.arrows === a} title={`Arrowheads: ${a}`} aria-label={`Arrowheads: ${a}`} onClick={() => eng?.updateSelected((i) => (i.type === "line" ? { arrows: a } : null))}>
+                  <Icon name={`arrows-${a}`} size={18} />
+                </button>
+              ))}
+              <button className="ib sm" aria-pressed={ln.dash} title="Dashed" aria-label="Dashed" onClick={() => eng?.updateSelected((i) => (i.type === "line" ? { dash: !ln.dash } : null))}>
+                <Icon name="dash" size={18} />
+              </button>
+            </>
+          )}
+          {strokeSel && ln && (
+            <>
+              <span className="sep" />
+              <button className="tb" title="Thinner" onClick={() => eng?.updateSelected((i) => (i.type === "line" || i.type === "path" ? { sw: Math.max(1, (i.sw || ln.sw) - 1) } : null))}>
+                −
+              </button>
+              <span className="mini-num">{Math.round(ln.sw)}px</span>
+              <button className="tb" title="Thicker" onClick={() => eng?.updateSelected((i) => (i.type === "line" || i.type === "path" ? { sw: Math.min(40, (i.sw || ln.sw) + 1) } : null))}>
+                +
+              </button>
+            </>
+          )}
           <span className="sep" />
           {ui?.hasText && (
             <>
@@ -240,18 +335,19 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         </div>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
+      {busy && <div className="toast">{busy}</div>}
+      {!busy && toast && <div className="toast">{toast}</div>}
 
       {modal === "help" && <HelpModal onClose={() => setModal(null)} />}
-      {modal === "file" && (
-        <FileModal
+      {modal === "file" && <FileModal onClose={() => setModal(null)} onLoad={loadJson} />}
+      {modal === "miro" && miroImport && (
+        <MiroModal
           onClose={() => setModal(null)}
-          onLoad={(text) => {
-            const d = JSON.parse(text);
-            const items = sanitize(Array.isArray(d) ? d : d.items);
-            eng?.replaceAll(items);
+          run={async (b, t) => {
+            const r = await miroImport(b, t);
+            eng?.insertCentered(sanitize(r.items));
             setModal(null);
-            setToast(`Loaded ${items.length} items. Ctrl+Z undoes it.`);
+            setToast(`Imported ${r.items.length} items from "${r.name}"${r.skipped ? ` (${r.skipped} couldn't be converted)` : ""}. Ctrl+Z undoes it.`);
           }}
         />
       )}
@@ -278,15 +374,17 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 function HelpModal({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
     ["V  H", "Select, hand (or hold Space and drag)"],
-    ["N  T", "Sticky note, text. Double-click empty canvas for a quick sticky"],
-    ["R  O  F", "Rectangle, ellipse, frame. Click to place or drag to size"],
-    ["C  P", "Connector (drag from one item to another), pen"],
+    ["N  T  S", "Sticky note, text, shape. Click to place or drag to size"],
+    ["C", "Connection line: drag from one item to another"],
+    ["P  I  E", "Pen, highlighter, eraser"],
+    ["K  F  M", "Comment, frame, mind map"],
+    ["Mind map", "Tab adds a child, Enter adds a sibling while typing"],
+    ["Images", "Upload button, drag files onto the board, or paste"],
     ["Enter / double-click", "Edit text. Esc or click away to finish"],
     ["Ctrl+Z / Ctrl+Shift+Z", "Undo / redo your own changes"],
     ["Ctrl+D  C  V  A", "Duplicate, copy, paste, select all"],
     ["Delete, arrows", "Delete, nudge (Shift for 10×)"],
     ["Wheel / pinch", "Mouse wheel zooms, trackpad scroll pans. Shift+1 fits the board"],
-    ["Frames", "Drag a frame by its title; everything inside moves with it"],
   ];
   return (
     <Modal title="Shortcuts" onClose={onClose}>
@@ -344,6 +442,66 @@ function FileModal({ onClose, onLoad }: { onClose: () => void; onLoad: (t: strin
         </button>
       </div>
       {msg && <p className="err">{msg}</p>}
+    </Modal>
+  );
+}
+
+function MiroModal({ onClose, run }: { onClose: () => void; run: (board: string, token: string) => Promise<void> }) {
+  const [board, setBoard] = useState("");
+  const [token, setToken] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal title="Import from Miro" onClose={onClose}>
+      <p className="muted">Brings in stickies, shapes, text, frames, connectors and images, in their original positions. They're added to this board.</p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setMsg("");
+          try {
+            await run(board, token);
+          } catch (err) {
+            setMsg((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label className="lbl">
+          Miro board link
+          <input className="field" required value={board} onChange={(e) => setBoard(e.target.value)} placeholder="https://miro.com/app/board/uXjV…=/" />
+        </label>
+        <label className="lbl">
+          Miro access token
+          <input className="field mono" required type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="eyJtaXJv…" autoComplete="off" />
+        </label>
+        <details className="how">
+          <summary>How do I get an access token?</summary>
+          <ol>
+            <li>
+              In Miro, open your profile → <b>Settings</b> → <b>Your apps</b> → <b>Create new app</b> (any name).
+            </li>
+            <li>
+              Under <b>Permissions</b>, tick <code>boards:read</code>.
+            </li>
+            <li>
+              Click <b>Install app and get OAuth token</b>, pick the team that owns the board, and copy the token.
+            </li>
+          </ol>
+          <p className="muted small">The token is used once for this import and isn't saved.</p>
+        </details>
+        <div className="row">
+          <span className="sp" />
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn pri" disabled={busy}>
+            {busy ? "Importing…" : "Import"}
+          </button>
+        </div>
+        {msg && <p className="err">{msg}</p>}
+      </form>
     </Modal>
   );
 }

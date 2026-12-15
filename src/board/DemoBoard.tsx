@@ -6,6 +6,7 @@ import { BoardCanvas } from "./BoardCanvas";
 import { sanitize } from "./draw";
 import { sampleBoard } from "./sample";
 import { MemoryStore } from "./store";
+import { dataUrlUploader } from "./images";
 
 const KEY = "tackboard.demo.v2";
 
@@ -42,6 +43,7 @@ export function DemoBoard() {
     <BoardCanvas
       store={store}
       name="Demo board"
+      uploader={dataUrlUploader}
       right={
         <Link className="tb pri" href="/">
           Sign in to share

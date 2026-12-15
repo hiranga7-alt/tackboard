@@ -55,12 +55,47 @@ a { color: inherit; }
 .av { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--ui); margin-left: -6px; }
 .av.more { background: var(--mute); }
 
-.tools { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 4px; }
-.tool { width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center; position: relative; }
+.rail { position: fixed; left: 12px; top: 72px; bottom: 76px; display: flex; flex-direction: column; justify-content: center; gap: 10px; pointer-events: none; }
+.rail > * { pointer-events: auto; }
+.tools { display: flex; flex-direction: column; gap: 2px; padding: 4px; overflow-y: auto; scrollbar-width: none; flex-shrink: 1; min-height: 0; }
+.tool { width: 44px; height: 44px; flex: none; border-radius: 9px; display: grid; place-items: center; position: relative; }
 .tool:hover { background: var(--hov); }
-.tool[aria-pressed="true"] { background: var(--acc); color: #fff; }
-.tool .k { position: absolute; right: 4px; bottom: 2px; font-size: 9px; opacity: 0.55; }
-@media (max-height: 560px) { .tool { width: 38px; height: 38px; } }
+.tool:disabled { opacity: 0.35; cursor: default; background: none; }
+.tool[aria-pressed="true"] { background: light-dark(#eceefe, #2a3150); color: var(--acc); }
+.tool.has-fly::after { content: ""; position: absolute; right: 4px; bottom: 4px; border: 3px solid transparent; border-right-color: currentColor; border-bottom-color: currentColor; opacity: 0.45; }
+@media (max-height: 640px) { .tool { width: 38px; height: 38px; } }
+
+.fly { position: fixed; z-index: 10; width: 248px; padding: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.fly-h { margin: 0 0 10px; font-weight: 700; font-size: 14px; }
+.fly .sub { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.fly .hint { margin: 10px 0 0; font-size: 13px; color: var(--mute); }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; justify-items: center; }
+.opt { height: 44px; min-width: 44px; border-radius: 8px; display: grid; place-items: center; }
+.opt:hover { background: var(--hov); }
+.opt[aria-pressed="true"] { background: light-dark(#eceefe, #2a3150); color: var(--acc); }
+.opt.wide { display: flex; align-items: center; gap: 10px; padding: 0 10px; justify-content: flex-start; width: 100%; }
+.opt .dot { display: block; border-radius: 50%; background: currentColor; }
+.seg { display: flex; flex-direction: column; gap: 2px; }
+.row.tight { margin-top: 0; gap: 4px; }
+.sw.big { width: 34px; height: 34px; }
+.sw.none { background: linear-gradient(135deg, transparent 45%, #e5484d 45% 55%, transparent 55%), var(--ui); }
+.tpl, .list { display: flex; flex-direction: column; gap: 2px; }
+.tpl button, .list button { text-align: left; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; }
+.tpl button { flex-direction: column; align-items: flex-start; gap: 2px; }
+.tpl button:hover, .list button:hover { background: var(--hov); }
+.tpl small, .list small { color: var(--mute); font-size: 12px; }
+.list button span { flex: 1; }
+.list button[aria-pressed="true"] { color: var(--acc); }
+.ib.sm { width: 34px; height: 34px; }
+.ib[aria-pressed="true"] { background: light-dark(#eceefe, #2a3150); color: var(--acc); }
+.mini { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); padding: 0 6px; font-size: 14px; }
+.mini-num { font-size: 13px; color: var(--mute); min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+.lbl { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; margin-top: 12px; }
+.how { margin-top: 14px; font-size: 14px; }
+.how summary { cursor: pointer; font-weight: 600; color: var(--acc); }
+.how ol { padding-left: 20px; margin: 8px 0; }
+.how code { font-size: 13px; background: var(--hov); padding: 1px 5px; border-radius: 4px; }
 
 .zoom { position: fixed; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 4px; }
 .zl { min-width: 58px; height: 40px; border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 500; }

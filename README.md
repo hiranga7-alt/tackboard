@@ -1,6 +1,6 @@
 # Tackboard
 
-An online whiteboard in the spirit of Miro: an infinite canvas with sticky notes, shapes, text, frames, connectors and pen drawing. It has accounts, sharing and live co-editing, and exports to PNG, JPG, PDF and JSON.
+An online whiteboard in the spirit of Miro: an infinite canvas with sticky notes, 14 shapes, text, frames, connection lines (straight, elbow, curved), pen, highlighter and eraser, comments, mind maps, images and templates. It has accounts, sharing and live co-editing, exports to PNG, JPG, PDF and JSON, and imports from Miro.
 
 - **Next.js 16** (App Router) on **Vercel**
 - **Neon Postgres** + **Drizzle ORM**: users, boards, members, share links, board snapshots
@@ -46,7 +46,11 @@ Create a free project at <https://liveblocks.io>, copy the **secret** key (`sk_�
 
 > Why Liveblocks? Vercel functions can't hold the long-lived WebSocket connections that live editing needs, so a realtime service handles that part. Permissions still come from your Neon database: `/api/liveblocks-auth` checks each person's role before they can join a board, and viewers get read-only access.
 
-### 6. Deploy
+### 6. Image uploads: Vercel Blob (optional, recommended)
+In your Vercel project → **Storage** → **Create** → **Blob** → connect it. Vercel adds `BLOB_READ_WRITE_TOKEN`.
+Without it, uploaded images are compressed (≈300 KB) and stored inside the board.
+
+### 7. Deploy
 In **Deployments**, redeploy. Open your domain. If anything is missing, the home page lists the variables still needed.
 
 ---
@@ -71,6 +75,7 @@ For local OAuth, register `http://localhost:3000/api/auth/callback/github` (or `
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | one sign-in method | Google sign-in |
 | `AUTH_RESEND_KEY`, `EMAIL_FROM` | optional | Email magic-link sign-in and invite emails |
 | `LIVEBLOCKS_SECRET_KEY` | yes | Real-time sync and cursors |
+| `BLOB_READ_WRITE_TOKEN` | optional | Stores uploaded and imported images in Vercel Blob |
 
 ## How sharing works
 
@@ -78,6 +83,18 @@ For local OAuth, register `http://localhost:3000/api/auth/callback/github` (or `
 - **Invite by email**: adds the address as *Can edit* or *Can view*. The person gets access when they sign in with that email, using any provider. If Resend is set up, they also get an email.
 - **Share link**: off, *anyone signed in with the link can view*, or *…can edit*. Opening the link adds the person as a member. **Reset** makes a new link; turning the link **off** also removes people who joined through it.
 - Viewers can pan, zoom, select and export, but not change anything. This is enforced by Liveblocks room permissions, not just the UI.
+
+## Toolbar
+
+Select · Templates (retro, kanban, SWOT, flowchart, mind map, weekly plan) · Connection line (straight / elbow / curved, arrowheads none / end / both) · Text · Shapes (rectangle, rounded, ellipse, triangle, diamond, pentagon, hexagon, star, parallelogram, trapezoid, cylinder, speech bubble, block arrow, cross) · Sticky notes (9 colours) · Pen / highlighter / eraser (colours and thickness) · Comment · Frame (custom, 16:9, A4, square, phone, desktop) · Mind map (Tab = child, Enter = sibling) · Upload image (also drag & drop or paste) · More · Undo / redo.
+
+Select something to change its colour, fill, shape, line style, arrowheads, dashes, thickness, text size or stacking order.
+
+## Importing from Miro
+
+**From a board link (full import).** *Import / Export → From a Miro board link.* Paste the board's link and a Miro access token (Miro → Settings → Your apps → Create new app → tick `boards:read` → *Install app and get OAuth token*). It uses Miro's official REST API to bring in stickies, shapes, text, frames, connectors, cards and images in their original positions. The token is used for that request only and is never stored.
+
+**From a `.rtb` backup (images only).** *Import / Export → Miro backup (.rtb)*, or drop the file on the board. A `.rtb` file is a zip archive, but Miro **encrypts** the board layout inside it (`canvas.json`), so it can't be read by other apps. Tackboard brings in what isn't encrypted: the board's name and every embedded image, laid out in a grid inside a frame. For everything else, use the board-link import.
 
 ## Where data lives
 
@@ -102,17 +119,24 @@ src/
     draw.ts                   Drawing, geometry, hit-testing (shared with export)
     store.ts                  LiveStore (Liveblocks) and MemoryStore (demo)
     export.ts                 PNG / JPG / PDF / JSON export
+    Toolbar.tsx               Left tool rail and option fly-outs
+    templates.ts              Built-in templates
+    images.ts                 Image resizing and upload
+    importRtb.ts              Miro .rtb backup import (images)
     BoardCanvas.tsx           Toolbars, context bar, menus, dialogs
     LiveBoard.tsx             Liveblocks connection, presence, autosave
     ShareDialog.tsx           Invite people, roles, share link
+  lib/miro.ts                 Miro REST API → Tackboard conversion
+  app/api/import/miro         Runs the Miro import
+  app/api/upload              Image uploads to Vercel Blob
   lib/                        db, schema, access rules, helpers
 db/schema.sql                 Tables for Neon
 ```
 
 ## Keyboard shortcuts
 
-`V` select · `H` hand (or hold Space) · `N` sticky · `T` text · `R` rectangle · `O` ellipse · `C` connector · `P` pen · `F` frame · `Enter`/double-click edit · `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo · `Ctrl+D` duplicate · `Ctrl+C`/`V` copy/paste · `Delete` · arrows nudge · `Shift+1` fit · `+`/`-` zoom.
+`V` select · `H` hand (or hold Space) · `N` sticky · `T` text · `S` shapes · `C` connection line · `P` pen · `I` highlighter · `E` eraser · `K` comment · `F` frame · `M` mind map · `Enter`/double-click edit · `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo · `Ctrl+D` duplicate · `Ctrl+C`/`V` copy/paste · `Delete` · arrows nudge · `Shift+1` fit · `+`/`-` zoom.
 
 ## Ideas for next steps
 
-Comments and @mentions, image uploads (Vercel Blob), templates, version history from snapshots, SVG export, a minimap, and voting/timers for workshops.
+Comment threads with @mentions, version history from snapshots, SVG export, a minimap, and voting/timers for workshops.

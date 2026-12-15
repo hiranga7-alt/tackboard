@@ -1,4 +1,4 @@
-import { drawItem, union, type Getter } from "./draw";
+import { drawItem, loadImages, union, type Getter } from "./draw";
 import { LIGHT_THEME, type Item } from "./types";
 
 export type ExportFormat = "png" | "jpg" | "pdf" | "json";
@@ -53,6 +53,7 @@ export async function exportBoard(format: ExportFormat, items: Item[], get: Gett
     return download(blob, `${name}.json`);
   }
   await document.fonts?.ready;
+  await loadImages(items);
   if (format === "png") {
     const { canvas } = renderImage(items, get, 2, null);
     return download(await toBlob(canvas, "image/png"), `${name}.png`);
