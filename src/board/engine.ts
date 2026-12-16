@@ -1,4 +1,4 @@
-import { bbox, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
+import { bbox, midpoint, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
 import type { Store } from "./store";
 import type { Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
 import { LIGHT_THEME } from "./types";
@@ -12,6 +12,8 @@ export interface UIState {
   /** Settings of the first selected connector / stroke, for the context bar. */
   selLine: { route: string; arrows: string; dash: boolean; sw: number } | null;
   selShape: string | null;
+  /** Opacity of the first selected item (1 = solid). */
+  selOp: number;
   hasText: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -46,7 +48,7 @@ const DEFAULT_SIZE: Record<string, [number, number]> = {
   comment: [32, 32],
   mind: [170, 52],
 };
-const TEXT_TYPES = new Set(["sticky", "rect", "ellipse", "shape", "text", "frame", "mind", "comment"]);
+const TEXT_TYPES = new Set(["sticky", "rect", "ellipse", "shape", "text", "frame", "mind", "comment", "line"]);
 
 export class BoardEngine {
   view: View = { x: 0, y: 0, z: 1 };
@@ -149,8 +151,16 @@ export class BoardEngine {
   }
 
   private readTheme() {
-    const cs = getComputedStyle(this.wrap);
-    const v = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
+    // Custom properties come back unresolved (e.g. "light-dark(#fff, #1f2125)"), which canvas can't use,
+    // so resolve each one through a hidden element's computed colour.
+    const probe = document.createElement("span");
+    probe.style.display = "none";
+    this.wrap.appendChild(probe);
+    const v = (n: string, d: string) => {
+      probe.style.color = d;
+      probe.style.color = `var(${n}, ${d})`;
+      return getComputedStyle(probe).color || d;
+    };
     this.theme = {
       ink: v("--ink", LIGHT_THEME.ink),
       bg: v("--bg", LIGHT_THEME.bg),
@@ -161,6 +171,7 @@ export class BoardEngine {
       ui: v("--ui", LIGHT_THEME.ui),
       font: getComputedStyle(document.body).fontFamily || LIGHT_THEME.font,
     };
+    probe.remove();
   }
 
   setOthers(o: OtherUser[]) {
@@ -318,7 +329,8 @@ export class BoardEngine {
       selTypes: [...new Set(list.map((i) => i.type))],
       selLine: ln ? { route: ln.route || "straight", arrows: ln.arrows || "end", dash: !!ln.dash, sw: ln.sw || (ln.type === "path" ? 3 : 2.2) } : null,
       selShape: sh?.shape ?? null,
-      hasText: list.some((i) => TEXT_TYPES.has(i.type) && i.type !== "frame" && i.type !== "comment"),
+      selOp: list[0]?.op ?? 1,
+      hasText: list.some((i) => TEXT_TYPES.has(i.type) && i.type !== "frame" && i.type !== "comment" && i.type !== "line"),
       canUndo: this.store.canUndo(),
       canRedo: this.store.canRedo(),
       zoom: v.z,
@@ -451,6 +463,64 @@ export class BoardEngine {
   setColor(c: string) {
     this.updateSelected(() => ({ color: c }));
     if (this.selected().some((i) => i.type === "sticky")) this.opts.sticky = c;
+  }
+  setOpacity(op: number) {
+    const v = Math.round(Math.max(0.05, Math.min(1, op)) * 100) / 100;
+    this.updateSelected(() => ({ op: v >= 1 ? undefined : v }));
+  }
+  /** Start/stop grouping changes into one undo step (e.g. while dragging a slider). */
+  beginChange() {
+    this.store.pause();
+  }
+  endChange() {
+    this.store.resume();
+  }
+  /**
+   * Applies what the AI assistant produced, as a single undo step:
+   * new items (placed beside existing content), edits to existing items, and deletions.
+   */
+  applyPlan(add: Item[], update: { id: string; patch: Partial<Item> }[], remove: string[]) {
+    if (this.readonly) return { added: 0, updated: 0, removed: 0 };
+    this.commitEdit();
+    this.store.pause();
+    let updated = 0;
+    const ups: Item[] = [];
+    for (const u of update) {
+      const it = this.get(u.id);
+      if (it) {
+        ups.push({ ...it, ...u.patch });
+        updated++;
+      }
+    }
+    if (ups.length) this.store.set(ups);
+    const gone = remove.filter((id) => this.get(id));
+    if (gone.length) {
+      this.sel = new Set(gone);
+      this.del();
+    }
+    if (add.length) this.insertCentered(add);
+    this.store.resume();
+    this.redraw();
+    return { added: add.length, updated, removed: gone.length };
+  }
+  /** Compact description of the board (or the selection) for the AI assistant. */
+  describeForAI(limit = 250) {
+    const sel = this.selected();
+    const src = sel.length ? sel : this.store.list();
+    const items = src.slice(0, limit).map((i) => {
+      const o: Record<string, unknown> = { id: i.id, type: i.type === "shape" ? `shape:${i.shape}` : i.type };
+      if (i.text) o.text = i.text.slice(0, 240);
+      if (i.color && i.color !== "ink" && i.type !== "line") o.color = i.color;
+      if (i.type === "line") {
+        o.from = i.from && "id" in i.from ? i.from.id : undefined;
+        o.to = i.to && "id" in i.to ? i.to.id : undefined;
+      } else {
+        o.x = Math.round(i.x);
+        o.y = Math.round(i.y);
+      }
+      return o;
+    });
+    return { scope: sel.length ? "selection" : "board", total: src.length, items };
   }
   fontSize(up: boolean) {
     this.updateSelected((i) => (i.fs ? { fs: Math.max(8, Math.min(120, Math.round((i.fs || 16) * (up ? 1.2 : 1 / 1.2)))) } : null));
@@ -623,9 +693,11 @@ export class BoardEngine {
       z = v.z,
       fr = it.type === "frame",
       cm = it.type === "comment";
-    const box = cm ? { x: it.x + it.w + 10, y: it.y, w: 240, h: 110 } : fr ? { x: it.x, y: it.y - 32, w: it.w, h: 30 } : textBox(it);
-    const fs = fr ? 15 : cm ? 14 : it.fs || 16,
-      pad = fr ? 2 : it.type === "text" ? 4 : cm ? 10 : 12;
+    const ln = it.type === "line";
+    const mid = ln ? midpoint(lineGeom(it, this.get).pts) : null;
+    const box = mid ? { x: mid.x - 90, y: mid.y - 16, w: 180, h: 32 } : cm ? { x: it.x + it.w + 10, y: it.y, w: 240, h: 110 } : fr ? { x: it.x, y: it.y - 32, w: it.w, h: 30 } : textBox(it);
+    const fs = fr ? 15 : cm ? 14 : ln ? 13 : it.fs || 16,
+      pad = fr ? 2 : it.type === "text" ? 4 : cm ? 10 : ln ? 6 : 12;
     const s = this.ed.style;
     s.display = "block";
     s.left = box.x * z + v.x + "px";
@@ -635,12 +707,12 @@ export class BoardEngine {
     s.fontSize = fs * z + "px";
     s.padding = pad * z + "px";
     s.fontFamily = this.theme.font;
-    s.background = cm ? "var(--ui)" : "transparent";
+    s.background = cm || ln ? "var(--ui)" : "transparent";
     s.textAlign = fr || cm || it.type === "text" ? "left" : "center";
-    s.color = it.type === "text" ? fillOf(it.color, this.theme) : fr ? this.theme.mute : cm ? "var(--ink)" : textOn(it.color, this.theme);
+    s.color = it.type === "text" ? fillOf(it.color, this.theme) : fr ? this.theme.mute : cm || ln ? "var(--ink)" : textOn(it.color, this.theme, it.op ?? 1);
     s.overflow = cm ? "auto" : "hidden";
-    this.ed.placeholder = cm ? "Write a comment…" : it.type === "mind" ? "Idea  (Enter: sibling, Tab: child)" : "";
-    Object.assign(this.ed.dataset, { c: fr || cm || it.type === "text" ? "" : "1", pad, fs, h: box.h });
+    this.ed.placeholder = ln ? "Label" : cm ? "Write a comment…" : it.type === "mind" ? "Idea  (Enter: sibling, Tab: child)" : "";
+    Object.assign(this.ed.dataset, { c: fr || cm || ln || it.type === "text" ? "" : "1", pad, fs, h: box.h });
     this.ed.value = it.text || "";
     this.vcenter();
     this.ed.focus();

@@ -8,7 +8,12 @@ import { prepareImage, type Uploader } from "./images";
 import { importRtb } from "./importRtb";
 import type { Store } from "./store";
 import { Toolbar } from "./Toolbar";
-import { COLORS, SHAPES, type Item, type ShapeKind } from "./types";
+import { SHAPES, type Item, type ShapeKind } from "./types";
+import { ColorPicker } from "./ColorPicker";
+import { AiPanel, Sparkle, type AiBridge } from "./AiPanel";
+import { TemplateGallery } from "./TemplateGallery";
+
+const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
 import { Icon } from "./icons";
 
 export type MiroImporter = (board: string, token: string) => Promise<{ name: string; items: Item[]; skipped: number }>;
@@ -26,11 +31,13 @@ type Props = {
   uploader: Uploader;
   miroImport?: MiroImporter;
   me?: string;
+  /** Connects the AI assistant to Claude / ChatGPT. */
+  ai?: AiBridge;
 };
 
-type Modal = null | "help" | "file" | "miro";
+type Modal = null | "help" | "file" | "miro" | "templates";
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me }: Props) {
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
@@ -43,6 +50,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [title, setTitle] = useState(name);
   useEffect(() => setTitle(name), [name]);
 
@@ -203,6 +211,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         <div className="sp" />
         <div className="bar panel">
           {right}
+          {ai && !readonly && (
+            <button className={"tb ai-btn" + (aiOpen ? " on" : "")} onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} title="AI assistant">
+              <Sparkle /> AI
+            </button>
+          )}
           <div className="menu-wrap">
             <button className="tb" onClick={() => setMenu(!menu)} aria-expanded={menu}>
               Import / Export
@@ -239,7 +252,8 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         </div>
       </header>
 
-      {!readonly && <Toolbar eng={eng} ui={ui} onUpload={() => imgInput.current?.click()} />}
+      {!readonly && <Toolbar eng={eng} ui={ui} onUpload={() => imgInput.current?.click()} onTemplates={() => setModal("templates")} />}
+      {aiOpen && ai && !readonly && <AiPanel eng={eng} ui={ui} bridge={ai} onClose={() => setAiOpen(false)} />}
       <input ref={imgInput} type="file" accept="image/*" multiple hidden onChange={(e) => (addImages([...(e.target.files ?? [])]), (e.target.value = ""))} />
       <input ref={rtbInput} type="file" accept=".rtb" hidden onChange={(e) => (e.target.files?.[0] && runRtb(e.target.files[0]), (e.target.value = ""))} />
 
@@ -260,13 +274,21 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
 
       {!readonly && (
         <div ref={ctxRef} className="ctx panel" style={{ visibility: showCtx && ctxPos ? "visible" : "hidden", left: ctxPos?.left ?? -9999, top: ctxPos?.top ?? -9999 }}>
+          <ColorPicker
+            color={ui?.selColor ?? null}
+            opacity={ui?.selOp ?? 1}
+            allowNone={types.includes("shape") || types.includes("frame")}
+            onColor={(c) => eng?.setColor(c)}
+            onOpacity={(op) => eng?.setOpacity(op)}
+            onOpacityStart={() => eng?.beginChange()}
+            onOpacityEnd={() => eng?.endChange()}
+          />
           {!types.every((t) => t === "image") &&
-            COLORS.map((c) => (
+            QUICK.map((c) => (
               <button key={c} className="sw" aria-label={`Colour ${c}`} aria-pressed={ui?.selColor === c} style={{ background: c === "ink" ? "var(--ink)" : c }} onClick={() => eng?.setColor(c)} />
             ))}
           {types.includes("shape") && (
             <>
-              <button className="sw none" aria-label="No fill" aria-pressed={ui?.selColor === "none"} onClick={() => eng?.setColor("none")} title="No fill" />
               <span className="sep" />
               <select className="mini" value={ui?.selShape ?? "rect"} aria-label="Shape" onChange={(e) => eng?.updateSelected((i) => (i.type === "shape" ? { shape: e.target.value as ShapeKind } : null))}>
                 {SHAPES.map((s) => (
@@ -339,6 +361,16 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       {!busy && toast && <div className="toast">{toast}</div>}
 
       {modal === "help" && <HelpModal onClose={() => setModal(null)} />}
+      {modal === "templates" && (
+        <TemplateGallery
+          onClose={() => setModal(null)}
+          onPick={(t) => {
+            eng?.insertCentered(t.build());
+            setModal(null);
+            setToast(`Added "${t.name}". Ctrl+Z removes it.`);
+          }}
+        />
+      )}
       {modal === "file" && <FileModal onClose={() => setModal(null)} onLoad={loadJson} />}
       {modal === "miro" && miroImport && (
         <MiroModal

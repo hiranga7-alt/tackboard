@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BoardEngine, UIState } from "./engine";
 import { Icon } from "./icons";
-import { TEMPLATES } from "./templates";
-import { COLORS, FRAME_PRESETS, HIGHLIGHT_COLORS, PEN_COLORS, SHAPES, type Tool } from "./types";
+import { FRAME_PRESETS, HIGHLIGHT_COLORS, PALETTE, PEN_COLORS, SHAPES, type Tool } from "./types";
 
 type Fly = "templates" | "line" | "shape" | "sticky" | "pen" | "frame" | "more" | null;
 
@@ -27,7 +26,7 @@ const SHAPE_NAMES: Record<string, string> = {
 const swatch = (c: string) => (c === "ink" ? "var(--ink)" : c);
 
 /** The vertical tool rail on the left, with fly-out option panels, plus the undo/redo panel under it. */
-export function Toolbar({ eng, ui, onUpload }: { eng: BoardEngine | null; ui: UIState | null; onUpload: () => void }) {
+export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine | null; ui: UIState | null; onUpload: () => void; onTemplates: () => void }) {
   const [fly, setFly] = useState<Fly>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [, force] = useState(0);
@@ -87,7 +86,7 @@ export function Toolbar({ eng, ui, onUpload }: { eng: BoardEngine | null; ui: UI
       <div className="rail">
         <nav className="tools panel" aria-label="Tools">
           <Btn t="select" label="Select" k="V" icon="select" />
-          <Btn label="Templates" icon="templates" f="templates" active={fly === "templates"} onClick={toggleFly("templates")} />
+          <Btn label="Templates" icon="templates" onClick={() => (setFly(null), onTemplates())} />
           <Btn t="line" label="Connection line" k="C" icon="line" f="line" />
           <Btn t="text" label="Text" k="T" icon="text" />
           <Btn t="shape" label="Shapes" k="S" icon="shape" f="shape" />
@@ -111,18 +110,6 @@ export function Toolbar({ eng, ui, onUpload }: { eng: BoardEngine | null; ui: UI
 
       {fly && anchor && o && (
         <div ref={flyRef} className="fly panel" style={{ left: anchor.right + 10, top: Math.max(12, Math.min(anchor.top - 8, window.innerHeight - 380)) }} role="dialog" aria-label="Tool options">
-          {fly === "templates" && (
-            <Section title="Templates">
-              <div className="tpl">
-                {TEMPLATES.map((t) => (
-                  <button key={t.id} onClick={opt(() => eng!.insertCentered(t.build()))}>
-                    <b>{t.name}</b>
-                    <small>{t.desc}</small>
-                  </button>
-                ))}
-              </div>
-            </Section>
-          )}
           {fly === "shape" && (
             <Section title="Shapes">
               <div className="grid4">
@@ -137,11 +124,15 @@ export function Toolbar({ eng, ui, onUpload }: { eng: BoardEngine | null; ui: UI
           )}
           {fly === "sticky" && (
             <Section title="Sticky note colour">
-              <div className="grid5">
-                {COLORS.filter((c) => c !== "ink").map((c) => (
+              <div className="grid6">
+                {PALETTE.slice(0, 24).map((c) => (
                   <button key={c} className="sw big" aria-pressed={o.sticky === c} aria-label={`Sticky ${c}`} style={{ background: c }} onClick={opt(() => eng!.setOpts({ sticky: c }), "sticky")} />
                 ))}
               </div>
+              <label className="cp-custom" style={{ marginTop: 10 }}>
+                <input type="color" value={/^#[0-9a-f]{6}$/i.test(o.sticky) ? o.sticky : "#ffe066"} onChange={(e) => (eng!.setOpts({ sticky: e.target.value }), eng!.setTool("sticky"), force((n) => n + 1))} aria-label="Custom sticky colour" />
+                <span>Custom colour…</span>
+              </label>
               <p className="hint">Tip: double-click empty canvas for a quick sticky.</p>
             </Section>
           )}
@@ -172,6 +163,22 @@ export function Toolbar({ eng, ui, onUpload }: { eng: BoardEngine | null; ui: UI
                         />
                       );
                     })}
+                    <label className="cp-custom icon" title="Custom colour">
+                      <input
+                        type="color"
+                        aria-label="Custom pen colour"
+                        value={(() => {
+                          const c = tool === "highlighter" ? o.highlighter.color : o.pen.color;
+                          return /^#[0-9a-f]{6}$/i.test(c) ? c : "#2f5bff";
+                        })()}
+                        onChange={(e) => {
+                          const c = e.target.value;
+                          if (tool === "highlighter") eng!.setOpts({ highlighter: { ...o.highlighter, color: c } });
+                          else eng!.setOpts({ pen: { ...o.pen, color: c } });
+                          force((n) => n + 1);
+                        }}
+                      />
+                    </label>
                   </div>
                   <p className="sub">Thickness</p>
                   <div className="row tight">

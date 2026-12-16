@@ -180,9 +180,26 @@ export function hitTest(list: Item[], p: Pt, get: Getter, zoom: number, filter?:
 
 /* ================= colours ================= */
 
-const DARK_FILLS = ["#e5484d", "#2f5bff", "#12a594", "#8e4ec6", "#f76b15"];
 export const fillOf = (c: string, t: Theme) => (c === "ink" ? t.ink : c);
-export const textOn = (c: string, t: Theme) => (c === "ink" ? t.bg : DARK_FILLS.includes(c) ? "#ffffff" : "#1d1d1f");
+
+/** Perceived lightness 0–1 of a #rgb / #rrggbb colour (null if not hex). */
+export function lightness(c: string): number | null {
+  const m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  let h = m[1];
+  if (h.length === 3) h = h.replace(/./g, (x) => x + x);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+/** Readable text colour on a fill: dark on light fills, white on dark ones. Faded fills count as lighter. */
+export const textOn = (c: string, t: Theme, op = 1) => {
+  if (c === "ink") return op < 0.5 ? t.ink : t.bg;
+  if (c === "none") return t.ink;
+  const L = lightness(c);
+  if (L === null) return "#1d1d1f";
+  const seen = L * op + 1 * (1 - op); // roughly what it looks like over a white board
+  return seen < 0.36 ? "#ffffff" : "#1d1d1f";
+};
 
 /* ================= text ================= */
 
@@ -388,6 +405,40 @@ export function drawLine(ctx: CanvasRenderingContext2D, geom: LineGeom, color: s
   if (arrows === "both") head(ctx, pts[0], bez ? bez[1] : pts[1], color, sw);
 }
 
+/** The point halfway along a polyline. */
+export function midpoint(pts: Pt[]): Pt {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  let half = total / 2;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (half <= d && d > 0) return { x: pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * half) / d, y: pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * half) / d };
+    half -= d;
+  }
+  return pts[0] ?? { x: 0, y: 0 };
+}
+
+/** A label pill in the middle of a connector ("Yes", "No", "HTTPS"…). */
+export function drawLineLabel(ctx: CanvasRenderingContext2D, pts: Pt[], text: string, t: Theme) {
+  const m = midpoint(pts),
+    fs = 13;
+  ctx.font = `500 ${fs}px ${t.font}`;
+  const label = text.split("\n")[0].slice(0, 60);
+  const w = ctx.measureText(label).width + 14,
+    h = fs + 10;
+  ctx.fillStyle = t.ui;
+  ctx.beginPath();
+  ctx.roundRect(m.x - w / 2, m.y - h / 2, w, h, 6);
+  ctx.fill();
+  ctx.strokeStyle = t.line;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = t.ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, m.x, m.y + 0.5);
+}
+
 /** Back-compat helper used for previews. */
 export function arrow(ctx: CanvasRenderingContext2D, a: Pt, b: Pt, color: string, width = 2.2) {
   drawLine(ctx, { pts: [a, b] }, color, { sw: width });
@@ -455,14 +506,17 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
  */
 export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: Theme, zoom: number, hideText = false) {
   const c = fillOf(it.color, t);
+  const op = it.op ?? 1;
   const showText = !hideText && !!it.text && (it.fs || 16) * zoom >= 3.5;
   switch (it.type) {
     case "sticky":
+      ctx.globalAlpha = op;
       ctx.fillStyle = "rgba(0,0,0,0.10)";
       ctx.fillRect(it.x + 1, it.y + 3, it.w, it.h);
       ctx.fillStyle = c;
       ctx.fillRect(it.x, it.y, it.w, it.h);
-      if (showText) drawText(ctx, it, textOn(it.color, t), t, true);
+      ctx.globalAlpha = 1;
+      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true);
       break;
     case "rect":
     case "ellipse":
@@ -471,8 +525,10 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
       ctx.beginPath();
       shapePath(ctx, kind, it.x, it.y, it.w, it.h);
       if (it.color !== "none") {
+        ctx.globalAlpha = op;
         ctx.fillStyle = c;
         ctx.fill();
+        ctx.globalAlpha = 1;
       }
       ctx.strokeStyle = t.ink;
       ctx.lineWidth = it.sw ?? 1.6;
@@ -485,27 +541,33 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
         ctx.ellipse(it.x + it.w / 2, it.y + e, it.w / 2, e, 0, 0, Math.PI);
         ctx.stroke();
       }
-      if (showText) drawText(ctx, it, it.color === "none" ? t.ink : textOn(it.color, t), t, true);
+      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true);
       break;
     }
     case "mind":
       ctx.beginPath();
       ctx.roundRect(it.x, it.y, it.w, it.h, Math.min(it.h / 2, 24));
+      ctx.globalAlpha = op;
       ctx.fillStyle = c;
       ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = t.ink;
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      if (showText) drawText(ctx, it, textOn(it.color, t), t, true);
+      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true);
       break;
     case "text":
+      ctx.globalAlpha = op;
       if (showText) drawText(ctx, it, c, t, false);
+      ctx.globalAlpha = 1;
       break;
     case "frame":
       ctx.beginPath();
       ctx.roundRect(it.x, it.y, it.w, it.h, 6);
+      ctx.globalAlpha = op;
       ctx.fillStyle = it.color === "#ffffff" ? t.frame : c;
       ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = t.line;
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -520,7 +582,7 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
     case "path": {
       const pts = pathPoints(it);
       if (pts.length < 2) break;
-      ctx.globalAlpha = it.op ?? 1;
+      ctx.globalAlpha = op;
       ctx.strokeStyle = c;
       ctx.lineWidth = it.sw || 3;
       ctx.lineCap = "round";
@@ -532,16 +594,23 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
       ctx.globalAlpha = 1;
       break;
     }
-    case "line":
-      drawLine(ctx, lineGeom(it, get), c, it);
+    case "line": {
+      const g = lineGeom(it, get);
+      ctx.globalAlpha = op;
+      drawLine(ctx, g, c, it);
+      ctx.globalAlpha = 1;
+      if (!hideText && it.text && 13 * zoom >= 3.5) drawLineLabel(ctx, g.pts, it.text, t);
       break;
+    }
     case "image": {
       const im = it.src ? getImage(it.src) : null;
+      ctx.globalAlpha = op;
       if (im?.complete && im.naturalWidth) ctx.drawImage(im, it.x, it.y, it.w, it.h);
       else {
         ctx.fillStyle = t.line;
         ctx.fillRect(it.x, it.y, it.w, it.h);
       }
+      ctx.globalAlpha = 1;
       break;
     }
     case "comment":
@@ -582,6 +651,7 @@ export function sanitize(list: unknown): Item[] {
         o.to = end(i.to);
         if (i.route === "elbow" || i.route === "curve") o.route = i.route;
         if (i.arrows === "none" || i.arrows === "both") o.arrows = i.arrows;
+        if (typeof i.text === "string" && i.text) o.text = i.text.slice(0, 200);
         return o;
       }
       o.text = String(i.text ?? "").slice(0, 20000);

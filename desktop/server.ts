@@ -11,6 +11,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { importMiroBoard, MiroError } from "../src/lib/miro";
+import { AiError, DEFAULT_MODELS, runAgent, type Provider } from "../src/lib/ai";
 import { ASSETS } from "./assets.gen";
 
 const VERSION = "1.0.0";
@@ -79,6 +80,22 @@ async function saveImage(buf: ArrayBuffer | Buffer, type: string) {
   await fs.writeFile(path.join(IMAGES, name), Buffer.from(buf as ArrayBuffer));
   return `/images/${name}`;
 }
+
+/* ---------------- AI settings (stored only on this computer) ---------------- */
+
+type Config = { claudeKey?: string; openaiKey?: string; claudeModel?: string; openaiModel?: string };
+const CONFIG = path.join(DATA, "config.json");
+async function readConfig(): Promise<Config> {
+  try {
+    return JSON.parse(await fs.readFile(CONFIG, "utf8"));
+  } catch {
+    return {};
+  }
+}
+async function writeConfig(c: Config) {
+  await fs.writeFile(CONFIG, JSON.stringify(c, null, 2), { mode: 0o600 });
+}
+const keyFor = (c: Config, p: Provider) => (p === "claude" ? c.claudeKey : c.openaiKey);
 
 /* ---------------- http helpers ---------------- */
 
@@ -188,6 +205,43 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       } catch (e) {
         if (e instanceof MiroError) return send(res, e.status, e.message);
         return send(res, 502, "Couldn't reach Miro. Check your internet connection.");
+      }
+    }
+
+    if (p === "/api/ai" && req.method === "GET") {
+      const c = await readConfig();
+      const providers = (["claude", "openai"] as Provider[]).filter((x) => keyFor(c, x));
+      return send(res, 200, { providers, canConfigure: true, configured: { claude: !!c.claudeKey, openai: !!c.openaiKey }, models: { claude: c.claudeModel || "", openai: c.openaiModel || "" } });
+    }
+    if (p === "/api/ai/settings" && req.method === "PUT") {
+      const body = (await readJson(req, 20_000)) as Config;
+      const c = await readConfig();
+      const apply = (k: "claudeKey" | "openaiKey") => {
+        const v = typeof body[k] === "string" ? body[k]!.trim() : "";
+        if (v.toLowerCase() === "remove") delete c[k];
+        else if (v) c[k] = v;
+      };
+      apply("claudeKey");
+      apply("openaiKey");
+      for (const m of ["claudeModel", "openaiModel"] as const) if (typeof body[m] === "string") body[m]!.trim() ? (c[m] = body[m]!.trim()) : delete c[m];
+      await writeConfig(c);
+      log("AI settings updated");
+      return send(res, 200, { ok: true });
+    }
+    if (p === "/api/ai" && req.method === "POST") {
+      const body = await readJson(req, 2_000_000);
+      const c = await readConfig();
+      const provider: Provider | undefined = keyFor(c, body.provider) ? body.provider : (["claude", "openai"] as Provider[]).find((x) => keyFor(c, x));
+      if (!provider) return send(res, 400, "Add an API key in the assistant's settings first.");
+      try {
+        const plan = await runAgent(
+          { provider, key: keyFor(c, provider)!, model: (provider === "claude" ? c.claudeModel : c.openaiModel) || DEFAULT_MODELS[provider] },
+          { prompt: String(body.prompt || ""), history: body.history, board: body.board },
+        );
+        return send(res, 200, plan as object);
+      } catch (e) {
+        if (e instanceof AiError) return send(res, e.status, e.message);
+        return send(res, 502, "The AI request failed. Check your internet connection.");
       }
     }
 

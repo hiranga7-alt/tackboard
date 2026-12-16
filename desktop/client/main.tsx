@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BoardCanvas } from "@/board/BoardCanvas";
 import { sanitize } from "@/board/draw";
 import type { Uploader } from "@/board/images";
+import type { AiBridge } from "@/board/AiPanel";
 import { importRtb } from "@/board/importRtb";
 import { MemoryStore } from "@/board/store";
 import { Icon } from "@/board/icons";
@@ -24,6 +25,18 @@ const uploader: Uploader = async (blob) => {
   const r = await fetch("/api/upload", { method: "POST", body: blob, headers: { "Content-Type": blob.type || "image/png" } });
   if (!r.ok) throw new Error((await r.text()) || "Couldn't save the image");
   return ((await r.json()) as { url: string }).url;
+};
+
+const ai: AiBridge = {
+  status: () => api("/api/ai"),
+  saveKeys: async (keys) => {
+    await api("/api/ai/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(keys) });
+  },
+  run: async (req) => {
+    const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+    if (!r.ok) throw new Error((await r.text()) || "The AI request failed.");
+    return r.json();
+  },
 };
 
 /* ---------------- routing: #/ and #/b/<id> ---------------- */
@@ -231,6 +244,7 @@ function BoardView({ id }: { id: string }) {
       store={store}
       name={board.name}
       uploader={uploader}
+      ai={ai}
       onRename={async (name) => {
         await fetch(`/api/boards/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
         document.title = `${name} · Tackboard`;

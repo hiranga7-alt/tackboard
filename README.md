@@ -1,6 +1,6 @@
 # Tackboard
 
-An online whiteboard in the spirit of Miro: an infinite canvas with sticky notes, 14 shapes, text, frames, connection lines (straight, elbow, curved), pen, highlighter and eraser, comments, mind maps, images and templates. It has accounts, sharing and live co-editing, exports to PNG, JPG, PDF and JSON, and imports from Miro.
+An online whiteboard in the spirit of Miro: an infinite canvas with sticky notes, 14 shapes, text, frames, connection lines (straight, elbow, curved), pen, highlighter and eraser, comments, mind maps, images, 26 templates, a 48-colour palette with custom colours and opacity, and an **AI assistant** (Claude or ChatGPT) that builds what you describe. It has accounts, sharing and live co-editing, exports to PNG, JPG, PDF and JSON, and imports from Miro.
 
 - **Next.js 16** (App Router) on **Vercel**
 - **Neon Postgres** + **Drizzle ORM**: users, boards, members, share links, board snapshots
@@ -50,7 +50,10 @@ Create a free project at <https://liveblocks.io>, copy the **secret** key (`sk_�
 In your Vercel project → **Storage** → **Create** → **Blob** → connect it. Vercel adds `BLOB_READ_WRITE_TOKEN`.
 Without it, uploaded images are compressed (≈300 KB) and stored inside the board.
 
-### 7. Deploy
+### 7. AI assistant (optional)
+Add `ANTHROPIC_API_KEY` (Claude, from console.anthropic.com) and/or `OPENAI_API_KEY` (ChatGPT, from platform.openai.com). With both, people choose in the panel. Optional: `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `OPENAI_MODEL` (default `gpt-5`), `AI_REQUESTS_PER_HOUR` (default 60 per person). Usage is billed to those keys.
+
+### 8. Deploy
 In **Deployments**, redeploy. Open your domain. If anything is missing, the home page lists the variables still needed.
 
 ---
@@ -63,7 +66,9 @@ Tackboard also runs as a standalone app for **Windows, macOS and Linux**: one ex
 - **macOS:** right-click `Tackboard-macos-arm64` (Apple Silicon) or `Tackboard-macos-x64` (Intel) → *Open* → *Open*. Boards live in `~/Library/Application Support/Tackboard`.
 - **Linux:** `./Tackboard-linux-x64`. Boards live in `~/.local/share/tackboard`.
 
-A console/Terminal window stays open while it runs; click **Quit** on the boards page or close that window to stop. Opening the app again while it's running just opens another browser tab. Everything in the toolbar works offline, including image upload, export to PNG/JPG/PDF/JSON and Miro `.rtb` import; "Import from a Miro board link" needs internet.
+The AI assistant works in the desktop app too: open **AI → settings** (gear) and paste an Anthropic and/or OpenAI API key. Keys are saved only in that computer's data folder (`config.json`) and sent only to the provider you pick; the assistant needs internet.
+
+A console/Terminal window stays open while it runs; click **Quit** on the boards page or close that window to stop. Opening the app again while it's running just opens another browser tab. Everything else works offline, including image upload, export to PNG/JPG/PDF/JSON and Miro `.rtb` import; "Import from a Miro board link" needs internet.
 
 The server only listens on `127.0.0.1` and rejects requests from other websites, so nothing on the network can reach your boards. Settings: `TACKBOARD_PORT` (default 7420), `TACKBOARD_DATA` (data folder), `--no-open`.
 
@@ -92,6 +97,8 @@ For local OAuth, register `http://localhost:3000/api/auth/callback/github` (or `
 | `AUTH_RESEND_KEY`, `EMAIL_FROM` | optional | Email magic-link sign-in and invite emails |
 | `LIVEBLOCKS_SECRET_KEY` | yes | Real-time sync and cursors |
 | `BLOB_READ_WRITE_TOKEN` | optional | Stores uploaded and imported images in Vercel Blob |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | optional | Turns on the AI assistant (Claude / ChatGPT) |
+| `ANTHROPIC_MODEL` / `OPENAI_MODEL` / `AI_REQUESTS_PER_HOUR` | optional | Model overrides and a per-person hourly limit |
 
 ## How sharing works
 
@@ -105,6 +112,18 @@ For local OAuth, register `http://localhost:3000/api/auth/callback/github` (or `
 Select · Templates (retro, kanban, SWOT, flowchart, mind map, weekly plan) · Connection line (straight / elbow / curved, arrowheads none / end / both) · Text · Shapes (rectangle, rounded, ellipse, triangle, diamond, pentagon, hexagon, star, parallelogram, trapezoid, cylinder, speech bubble, block arrow, cross) · Sticky notes (9 colours) · Pen / highlighter / eraser (colours and thickness) · Comment · Frame (custom, 16:9, A4, square, phone, desktop) · Mind map (Tab = child, Enter = sibling) · Upload image (also drag & drop or paste) · More · Undo / redo.
 
 Select something to change its colour, fill, shape, line style, arrowheads, dashes, thickness, text size or stacking order.
+
+## AI assistant
+
+Click **AI** in the top bar and describe what you want: *"flowchart of a user signing up"*, *"mind map about our Q3 launch"*, *"network diagram with a firewall, two switches and a NAS"*, *"kanban for the website redesign"*. It can also work with what's on the board: select some stickies and ask it to *"group these into themes"*, *"turn this into a flowchart"* or *"rewrite these as user stories"*. Each answer is one undo step, with an **Undo** link in the chat.
+
+How it works: the request plus a compact JSON view of the board (or the selection) goes to Claude (Messages API with a forced tool call) or ChatGPT (Chat Completions with a JSON schema). The model returns a *plan* (nodes, links, groups, and edits to existing items) and Tackboard lays it out itself (flow layering, mind-map trees, columns, grids), so diagrams come out tidy. Code: `src/lib/ai.ts` (providers and schema), `src/board/aiLayout.ts` (layout), `src/board/AiPanel.tsx` (panel).
+
+## Colours and templates
+
+Selected items get a colour button with a 48-colour palette, a custom colour picker, recently used colours and an **opacity** slider (shapes, stickies, frames and mind nodes fade their fill and keep text readable; lines, drawings, text and images fade as a whole). Connector lines can carry a label: double-click a line to type one.
+
+**Templates** opens a searchable gallery with previews: retrospective, starfish retro, brainstorm, pros and cons, 5 Whys, fishbone, kanban, weekly plan, roadmap, timeline, Eisenhower matrix, sprint planning, meeting notes, OKRs, SWOT, lean canvas, business model canvas, impact/effort matrix, decision matrix, customer journey map, empathy map, user persona, user story map, flowchart, swimlane process, mind map, org chart and network diagram.
 
 ## Importing from Miro
 

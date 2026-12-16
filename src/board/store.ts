@@ -114,7 +114,8 @@ export class LiveStore implements Store {
   set(items: Item[]) {
     if (!items.length) return;
     this.room.batch(() => {
-      for (const it of items) this.map.set(it.id, it as unknown as JsonObject);
+      // JSON round-trip drops undefined fields, which Liveblocks storage can't hold
+      for (const it of items) this.map.set(it.id, JSON.parse(JSON.stringify(it)) as JsonObject);
     });
   }
   remove(ids: string[]) {

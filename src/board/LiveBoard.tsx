@@ -10,6 +10,7 @@ import { Icon } from "./icons";
 import { ShareDialog } from "./ShareDialog";
 import { LiveStore } from "./store";
 import { serverUploader } from "./images";
+import type { AiBridge } from "./AiPanel";
 import type { Item, OtherUser, Pt } from "./types";
 
 type Presence = { cursor: Pt | null; sel: string[] };
@@ -37,6 +38,18 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
   const roomRef = useRef<Room | null>(null);
   const readonly = role === "viewer";
   const uploader = useMemo(() => serverUploader(boardId), [boardId]);
+  const ai = useMemo<AiBridge>(
+    () => ({
+      status: () => fetch("/api/ai").then((r) => r.json()),
+      setupHint: "Ask whoever runs this Tackboard to add ANTHROPIC_API_KEY (Claude) or OPENAI_API_KEY (ChatGPT) to its environment variables.",
+      run: async (req) => {
+        const r = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...req, boardId }) });
+        if (!r.ok) throw new Error((await r.text()) || "The AI request failed.");
+        return r.json();
+      },
+    }),
+    [boardId],
+  );
 
   useEffect(() => {
     const { room, leave } = getClient().enterRoom(`board:${boardId}`, {
@@ -153,6 +166,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
         onEngine={onEngine}
         uploader={uploader}
         me={me}
+        ai={ai}
         miroImport={async (board, token) => {
           const res = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board, token, target: boardId }) });
           if (!res.ok) throw new Error((await res.text()) || "Import failed");
