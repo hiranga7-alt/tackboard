@@ -200,10 +200,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     }
 
     if (p === "/api/import/miro" && req.method === "POST") {
-      const { board, token } = await readJson(req, 100_000);
+      const { board, token, raw } = await readJson(req, 100_000);
       if (!board || !token) return send(res, 400, "Board link and access token are required");
       try {
-        return send(res, 200, await importMiroBoard(board, token, (buf, type) => saveImage(buf, type)));
+        return send(res, 200, await importMiroBoard(board, token, (buf, type) => saveImage(buf, type), { raw: !!raw }));
       } catch (e) {
         if (e instanceof MiroError) return send(res, e.status, e.message);
         return send(res, 502, "Couldn't reach Miro. Check your internet connection.");

@@ -1,4 +1,4 @@
-import { bbox, cellBox, tableCell, midpoint, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
+import { bbox, cellBox, tableCell, midpoint, rotPt, center, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
 import type { Store } from "./store";
 import type { BoardMeta, Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
 import { LIGHT_THEME } from "./types";
@@ -14,6 +14,10 @@ export interface UIState {
   selShape: string | null;
   /** Opacity of the first selected item (1 = solid). */
   selOp: number;
+  /** grouping and text alignment of the selection */
+  canGroup: boolean;
+  grouped: boolean;
+  selTa: string | null;
   /** A single selected table, for the table buttons. */
   table: { rows: number; cols: number } | null;
   hasText: boolean;
@@ -257,11 +261,26 @@ export class BoardEngine {
     for (const id of this.sel) {
       const it = this.get(id);
       if (!it) continue;
+      if (it.rot && it.type !== "line") {
+        const c = center(it),
+          q = 4 * px;
+        const pts = [
+          { x: it.x - q, y: it.y - q },
+          { x: it.x + it.w + q, y: it.y - q },
+          { x: it.x + it.w + q, y: it.y + it.h + q },
+          { x: it.x - q, y: it.y + it.h + q },
+        ].map((p) => rotPt(p, c, it.rot!));
+        ctx.beginPath();
+        pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.stroke();
+        continue;
+      }
       const b = bbox(it, this.get);
       ctx.strokeRect(b.x - 4 * px, b.y - 4 * px, b.w + 8 * px, b.h + 8 * px);
     }
     const one = this.single();
-    if (one && one.type !== "line" && one.type !== "comment" && !this.editing && !this.readonly) {
+    if (one && one.type !== "line" && one.type !== "comment" && !one.rot && !this.editing && !this.readonly) {
       const s = 11 * px;
       ctx.strokeStyle = t.acc;
       for (const [, x, y] of this.corners(one)) {
@@ -407,6 +426,9 @@ export class BoardEngine {
       selLine: ln ? { route: ln.route || "straight", arrows: ln.arrows || "end", dash: !!ln.dash, sw: ln.sw || (ln.type === "path" ? 3 : 2.2) } : null,
       selShape: sh?.shape ?? null,
       selOp: list[0]?.op ?? 1,
+      canGroup: list.length > 1 && !(list[0].g && list.every((i) => i.g === list[0].g)),
+      grouped: list.some((i) => i.g),
+      selTa: list.find((i) => i.text !== undefined && i.type !== "line")?.ta ?? null,
       table: list.length === 1 && list[0].type === "table" ? { rows: list[0].rows?.length ?? 0, cols: list[0].rows?.[0]?.length ?? 0 } : null,
       hasText: list.some((i) => TEXT_TYPES.has(i.type) && i.type !== "frame" && i.type !== "comment" && i.type !== "line"),
       canUndo: this.store.canUndo(),
@@ -725,6 +747,30 @@ export class BoardEngine {
     const f = this.store.list().filter((i) => i.type === "frame");
     return f.sort((a, b) => (Math.abs(a.y - b.y) > Math.min(a.h, b.h) / 2 ? a.y - b.y : a.x - b.x));
   }
+  /** Ids of everything in the same group as an item (or just the item). */
+  groupOf(it: Item): string[] {
+    if (!it.g) return [it.id];
+    return this.store
+      .list()
+      .filter((i) => i.g === it.g)
+      .map((i) => i.id);
+  }
+  group() {
+    const list = this.selected();
+    if (list.length < 2 || this.readonly) return;
+    const g = uid();
+    this.store.set(list.map((i) => ({ ...i, g })));
+  }
+  ungroup() {
+    if (this.readonly) return;
+    this.store.set(this.selected().filter((i) => i.g).map((i) => ({ ...i, g: undefined })));
+  }
+  setAlign(ta: "l" | "c" | "r") {
+    this.updateSelected((i) => (i.text !== undefined && i.type !== "line" ? { ta } : null));
+  }
+  rotate(by: number) {
+    this.updateSelected((i) => (i.type === "line" ? null : { rot: ((((i.rot ?? 0) + by) % 360) + 360) % 360 || undefined }));
+  }
   selectAll() {
     this.sel = new Set(this.store.list().map((i) => i.id));
     this.redraw();
@@ -769,9 +815,11 @@ export class BoardEngine {
   insertItems(list: Item[], opts: { d?: number; at?: Pt; select?: boolean } = {}) {
     if (this.readonly || !list.length) return [] as Item[];
     const map: Record<string, string> = {};
+    const gmap: Record<string, string> = {};
     const out = list.map((it) => {
       const c = structuredClone(it);
       map[it.id] = c.id = uid();
+      if (c.g) c.g = gmap[c.g] ??= uid();
       return c;
     });
     let dx = opts.d ?? 0,
@@ -784,7 +832,7 @@ export class BoardEngine {
       }
     }
     let { max } = this.zRange();
-    const re = (e: Item["from"]) => (e && "id" in e ? { id: map[e.id] ?? e.id } : e ? { x: e.x + dx, y: e.y + dy } : e);
+    const re = (e: Item["from"]) => (e && "id" in e ? { ...e, id: map[e.id] ?? e.id } : e ? { x: e.x + dx, y: e.y + dy } : e);
     for (const c of out.sort((a, b) => a.z - b.z)) {
       c.z = ++max;
       if (c.type === "line") {
@@ -927,7 +975,7 @@ export class BoardEngine {
     s.fontFamily = this.theme.font;
     s.background = cm || ln || ic ? "var(--ui)" : "transparent";
     s.fontWeight = "400";
-    s.textAlign = fr || cm || it.type === "text" ? "left" : "center";
+    s.textAlign = it.ta === "l" ? "left" : it.ta === "r" ? "right" : it.ta === "c" ? "center" : fr || cm || it.type === "text" ? "left" : "center";
     s.color = it.type === "text" ? fillOf(it.color, this.theme) : fr ? this.theme.mute : cm || ln || ic ? "var(--ink)" : textOn(it.color, this.theme, it.op ?? 1);
     s.overflow = cm ? "auto" : "hidden";
     this.ed.placeholder = ln || ic ? "Label" : cm ? "Write a comment…" : it.type === "mind" ? "Idea  (Enter: sibling, Tab: child)" : "";
@@ -1008,7 +1056,7 @@ export class BoardEngine {
       if ((it.type === "text" || it.type === "comment") && empty) {
         this.store.remove([it.id]);
         this.sel.delete(it.id);
-      } else if (this.ed.value !== it.text) this.store.set([{ ...it, text: this.ed.value }]);
+      } else if (this.ed.value !== (it.text ?? "")) this.store.set([{ ...it, text: this.ed.value, rich: undefined }]);
     }
     this.redraw();
   }
@@ -1039,7 +1087,7 @@ export class BoardEngine {
 
     if (this.tool === "select") {
       const one = this.single();
-      if (one && one.type !== "line" && one.type !== "comment" && !this.readonly) {
+      if (one && one.type !== "line" && one.type !== "comment" && !one.rot && !this.readonly) {
         const tol = 9 / this.view.z;
         const c = this.corners(one).find(([, x, y]) => Math.abs(p.x - x) < tol && Math.abs(p.y - y) < tol);
         if (c) {
@@ -1053,8 +1101,11 @@ export class BoardEngine {
         if (cell) this.cell = { id: hit.id, r: cell[0], c: cell[1] };
       } else this.cell = null;
       if (hit) {
-        if (e.shiftKey) this.sel.has(hit.id) ? this.sel.delete(hit.id) : this.sel.add(hit.id);
-        else if (!this.sel.has(hit.id)) this.sel = new Set([hit.id]);
+        const members = this.groupOf(hit);
+        if (e.shiftKey) {
+          const on = this.sel.has(hit.id);
+          for (const m of members) on ? this.sel.delete(m) : this.sel.add(m);
+        } else if (!this.sel.has(hit.id)) this.sel = new Set(members);
         if (!this.readonly) this.act = { k: "move", p, o: this.moveSet(), started: false };
         return this.redraw();
       }
@@ -1371,6 +1422,7 @@ export class BoardEngine {
     if (m && k === "z") return e.preventDefault(), e.shiftKey ? this.redo() : this.undo();
     if (m && k === "y") return e.preventDefault(), this.redo();
     if (m && k === "d") return e.preventDefault(), this.duplicate();
+    if (m && k === "g") return e.preventDefault(), e.shiftKey ? this.ungroup() : this.group();
     if (m && k === "c") return this.copy();
     if (m && k === "v") return this.paste();
     if (m && k === "a") {

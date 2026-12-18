@@ -1,5 +1,12 @@
 export type ItemType = "sticky" | "rect" | "ellipse" | "shape" | "text" | "frame" | "path" | "line" | "image" | "comment" | "mind" | "icon" | "table";
-export type End = { id: string } | { x: number; y: number };
+/** A connector end: attached to an item (optionally at a relative point 0–1 on it) or a free point. */
+export type End = { id: string; px?: number; py?: number } | { x: number; y: number };
+/** Line-end styles (from Miro's stroke caps). */
+export type Cap = "none" | "arrow" | "triangle" | "stealth" | "diamond" | "diamond-open" | "circle" | "circle-open" | "bar" | "erd-one" | "erd-many" | "erd-only-one" | "erd-zero-one" | "erd-one-many" | "erd-zero-many";
+/** A run of formatted text. */
+export type Run = { t: string; b?: 1; i?: 1; u?: 1; s?: 1; c?: string; a?: string };
+/** A paragraph of runs, optionally a list item. */
+export type Para = { r: Run[]; li?: "ul" | "ol"; n?: number };
 
 export type ShapeKind =
   | "rect"
@@ -53,6 +60,31 @@ export interface Item {
   arrows?: Arrows;
   /** image items */
   src?: string;
+  /** rotation in degrees, clockwise, around the centre */
+  rot?: number;
+  /** text alignment: horizontal l/c/r, vertical t/m/b */
+  ta?: "l" | "c" | "r";
+  va?: "t" | "m" | "b";
+  /** text colour (overrides the automatic one) and font family key */
+  tc?: string;
+  ff?: string;
+  /** formatted text; `text` always holds the same words as plain text */
+  rich?: Para[];
+  /** shrink/grow the font so the text fills the box (Miro stickies) */
+  fit?: boolean;
+  /** border colour, style and opacity */
+  bc?: string;
+  bs?: "solid" | "dashed" | "dotted";
+  bop?: number;
+  /** connector end styles and captions (p = 0–1 along the line) */
+  cs?: Cap;
+  ce?: Cap;
+  labels?: { t: string; p: number }[];
+  /** mirror a shape's outline horizontally / vertically (its text stays upright) */
+  fh?: boolean;
+  fv?: boolean;
+  /** group id: items sharing it are selected and moved together */
+  g?: string;
   /** comment items */
   author?: string;
   /** icon items: icon name and its SVG path on a 24×24 grid (kept on the item so it draws anywhere) */

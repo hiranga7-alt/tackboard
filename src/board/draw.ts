@@ -1,4 +1,5 @@
-import { ITEM_TYPES, SHAPES, type Box, type End, type Item, type Pt, type ShapeKind, type Theme } from "./types";
+import { ITEM_TYPES, SHAPES, type Box, type Cap, type End, type Item, type Para, type Pt, type ShapeKind, type Theme } from "./types";
+import { drawLines, fitSize, fontStack, layout, textToParas } from "./text";
 
 export type Getter = (id: string) => Item | undefined;
 
@@ -19,6 +20,32 @@ function clipTo(it: Item, p: Pt): Pt {
   return { x: c.x + dx * t, y: c.y + dy * t };
 }
 
+/** Rotates a point around a centre by `deg` degrees (clockwise on screen). */
+export function rotPt(p: Pt, c: Pt, deg: number): Pt {
+  if (!deg) return p;
+  const a = (deg * Math.PI) / 180,
+    cos = Math.cos(a),
+    sin = Math.sin(a);
+  const dx = p.x - c.x,
+    dy = p.y - c.y;
+  return { x: c.x + dx * cos - dy * sin, y: c.y + dx * sin + dy * cos };
+}
+/** An exact attachment point given as 0–1 across an item (Miro's connector positions), with rotation. */
+function relPoint(it: Item, px: number, py: number): Pt {
+  return rotPt({ x: it.x + px * it.w, y: it.y + py * it.h }, center(it), it.rot ?? 0);
+}
+const relOf = (e: End | undefined) => (e && "id" in e && typeof e.px === "number" && typeof e.py === "number" ? { px: e.px, py: e.py } : null);
+/** Outward direction for an attachment point near an edge. */
+function relDir(px: number, py: number): Pt {
+  const d = [
+    [px, { x: -1, y: 0 }],
+    [1 - px, { x: 1, y: 0 }],
+    [py, { x: 0, y: -1 }],
+    [1 - py, { x: 0, y: 1 }],
+  ] as const;
+  return [...d].sort((a, b) => a[0] - b[0])[0][1];
+}
+
 /** The box connectors attach to: an icon's box is extended to include its caption. */
 const endItem = (e: End | undefined, get: Getter) => {
   const it = e && "id" in e ? get(e.id) : undefined;
@@ -31,9 +58,11 @@ const endPt = (e: End | undefined): Pt => (e && "x" in e ? e : { x: 0, y: 0 });
 export function ends(l: Pick<Item, "from" | "to">, get: Getter): [Pt, Pt] {
   const A = endItem(l.from, get),
     B = endItem(l.to, get);
-  const a = A ? center(A) : endPt(l.from),
-    b = B ? center(B) : endPt(l.to);
-  return [A ? clipTo(A, b) : a, B ? clipTo(B, a) : b];
+  const ra = relOf(l.from),
+    rb = relOf(l.to);
+  const a = A ? (ra ? relPoint(A, ra.px, ra.py) : center(A)) : endPt(l.from),
+    b = B ? (rb ? relPoint(B, rb.px, rb.py) : center(B)) : endPt(l.to);
+  return [A && !ra ? clipTo(A, b) : a, B && !rb ? clipTo(B, a) : b];
 }
 
 type Anchor = { p: Pt; d: Pt };
@@ -64,8 +93,10 @@ export function lineGeom(l: Pick<Item, "from" | "to" | "route">, get: Getter): L
   const dirTo = (p: Pt, q: Pt): Pt => (Math.abs(q.x - p.x) >= Math.abs(q.y - p.y) ? { x: Math.sign(q.x - p.x) || 1, y: 0 } : { x: 0, y: Math.sign(q.y - p.y) || 1 });
   // mind-map branches always leave and enter from the sides
   const mind = A?.type === "mind" && B?.type === "mind";
-  const a: Anchor = A ? sideAnchor(A, cb, mind) : { p: ca, d: dirTo(ca, cb) };
-  const b: Anchor = B ? sideAnchor(B, ca, mind) : { p: cb, d: dirTo(cb, ca) };
+  const ra = relOf(l.from),
+    rb = relOf(l.to);
+  const a: Anchor = A ? (ra ? { p: relPoint(A, ra.px, ra.py), d: relDir(ra.px, ra.py) } : sideAnchor(A, cb, mind)) : { p: ca, d: dirTo(ca, cb) };
+  const b: Anchor = B ? (rb ? { p: relPoint(B, rb.px, rb.py), d: relDir(rb.px, rb.py) } : sideAnchor(B, ca, mind)) : { p: cb, d: dirTo(cb, ca) };
   if (route === "elbow") {
     const P = a.p,
       Q = b.p;
@@ -110,6 +141,10 @@ function ptsBox(pts: Pt[]): Box {
 
 export function bbox(it: Item, get: Getter): Box {
   if (it.type === "line") return ptsBox(lineGeom(it, get).pts);
+  if (it.rot) {
+    const c = center(it);
+    return ptsBox([rotPt({ x: it.x, y: it.y }, c, it.rot), rotPt({ x: it.x + it.w, y: it.y }, c, it.rot), rotPt({ x: it.x, y: it.y + it.h }, c, it.rot), rotPt({ x: it.x + it.w, y: it.y + it.h }, c, it.rot)]);
+  }
   if (it.type === "frame") return { x: it.x, y: it.y - 32, w: it.w, h: it.h + 32 };
   return { x: it.x, y: it.y, w: it.w, h: it.h };
 }
@@ -152,17 +187,18 @@ export function pathPoints(it: Item): Pt[] {
 }
 
 /** Topmost item under a world point. `list` must be sorted bottom → top. */
-export function hitTest(list: Item[], p: Pt, get: Getter, zoom: number, filter?: (it: Item) => boolean): Item | null {
+export function hitTest(list: Item[], pt: Pt, get: Getter, zoom: number, filter?: (it: Item) => boolean): Item | null {
   const tol = 8 / zoom;
   for (let i = list.length - 1; i >= 0; i--) {
     const it = list[i];
     if (filter && !filter(it)) continue;
+    const p = it.rot && it.type !== "line" ? rotPt(pt, center(it), -it.rot) : pt;
     switch (it.type) {
       case "frame":
         if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y - 32 && p.y <= it.y) return it;
         break;
       case "line":
-        if (nearPolyline(p, lineGeom(it, get).pts, tol + (it.sw || 2) / 2)) return it;
+        if (nearPolyline(pt, lineGeom(it, get).pts, tol + (it.sw || 2) / 2)) return it;
         break;
       case "path": {
         const t = tol + (it.sw || 3) / 2;
@@ -263,28 +299,23 @@ export function textBox(it: Item): Box {
     document: [0, 0, 0, 0.12],
     chevron: [0.22, 0, 0.2, 0],
   };
-  const [l, t, r, b] = (k && ins[k]) || [0, 0, 0, 0];
+  let [l, t, r, b] = (k && ins[k]) || [0, 0, 0, 0];
+  if (it.fv) [t, b] = [b, t];
+  if (it.fh) [l, r] = [r, l];
   return { x: it.x + it.w * l, y: it.y + it.h * t, w: it.w * (1 - l - r), h: it.h * (1 - t - b) };
 }
 
-function drawText(ctx: CanvasRenderingContext2D, it: Item, color: string, t: Theme, centered: boolean) {
-  const fs = it.fs || 16,
-    pad = centered ? 12 : 4,
-    lh = fs * 1.3;
-  const box = textBox(it);
-  const lines = wrap(ctx, it.text || "", Math.max(10, box.w - pad * 2), fs, t.font);
-  const max = Math.max(1, Math.floor((box.h - pad * 2) / lh + 0.2));
-  const shown = lines.slice(0, max);
-  ctx.font = `${fs}px ${t.font}`;
-  ctx.fillStyle = color;
-  ctx.textBaseline = "middle";
-  ctx.textAlign = centered ? "center" : "left";
-  const x = centered ? box.x + box.w / 2 : box.x + pad;
-  let y = centered ? box.y + box.h / 2 - (shown.length * lh) / 2 + lh / 2 : box.y + pad + lh / 2;
-  for (const l of shown) {
-    ctx.fillText(l, x, y);
-    y += lh;
-  }
+/** Draws an item's text (plain or formatted) inside its text box, honouring alignment, font, colour and auto-fit. */
+function drawText(ctx: CanvasRenderingContext2D, it: Item, color: string, t: Theme, centered: boolean, zoom: number) {
+  const paras: Para[] = it.rich ?? textToParas(it.text || "");
+  const pad = centered ? 12 : 4;
+  const tb = textBox(it);
+  const box = { x: tb.x + pad, y: tb.y + pad, w: Math.max(8, tb.w - pad * 2), h: Math.max(8, tb.h - pad * 2) };
+  const family = fontStack(it.ff, t.font);
+  const fs = it.fit ? fitSize(ctx, paras, box.w, box.h, family, Math.min(64, it.fs && it.fs > 0 ? Math.max(it.fs, 12) * 3 : 64)) : it.fs || 16;
+  if (fs * zoom < 3.5) return;
+  const lines = layout(ctx, paras, box.w, fs, family);
+  drawLines(ctx, lines, box, fs, it.tc ? fillOf(it.tc, t) : color, it.ta ?? (centered ? "c" : "l"), it.va ?? (centered ? "m" : "t"), it.type === "text");
 }
 
 /* ================= shapes ================= */
@@ -520,7 +551,105 @@ function head(ctx: CanvasRenderingContext2D, tip: Pt, from: Pt, color: string, s
   ctx.fill();
 }
 
-export function drawLine(ctx: CanvasRenderingContext2D, geom: LineGeom, color: string, opts: { sw?: number; dash?: boolean; arrows?: Item["arrows"] } = {}) {
+/** Draws a line-end decoration (arrow, diamond, circle, ERD crow's foot…) at `tip`, pointing away from `from`. */
+function cap(ctx: CanvasRenderingContext2D, tip: Pt, from: Pt, kind: Cap, color: string, sw: number, bg: string) {
+  if (kind === "none") return;
+  const g = Math.atan2(tip.y - from.y, tip.x - from.x),
+    L = 9 + sw * 1.6;
+  const at = (d: number, side = 0) => ({ x: tip.x - Math.cos(g) * d - Math.sin(g) * side, y: tip.y - Math.sin(g) * d + Math.cos(g) * side });
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = sw;
+  ctx.setLineDash([]);
+  const poly = (pts: Pt[], fill: boolean | "bg") => {
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+    if (fill === "bg") {
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+    } else if (fill) ctx.fill();
+    else ctx.stroke();
+  };
+  const w = L * 0.45;
+  switch (kind) {
+    case "arrow": {
+      ctx.beginPath();
+      const a = at(L, w),
+        b = at(L, -w);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      return;
+    }
+    case "triangle":
+      return poly([tip, at(L, w), at(L, -w)], true);
+    case "stealth":
+      return poly([tip, at(L, w), at(L * 0.65, 0), at(L, -w)], true);
+    case "diamond":
+    case "diamond-open":
+      return poly([tip, at(L * 0.6, w * 0.8), at(L * 1.2, 0), at(L * 0.6, -w * 0.8)], kind === "diamond" ? true : "bg");
+    case "circle":
+    case "circle-open": {
+      const c = at(w * 0.9);
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, w * 0.9, 0, Math.PI * 2);
+      if (kind === "circle") ctx.fill();
+      else {
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
+    }
+    case "bar": {
+      const a = at(1, w),
+        b = at(1, -w);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      return;
+    }
+    default: {
+      // ERD (crow's foot) family
+      const many = kind === "erd-many" || kind === "erd-one-many" || kind === "erd-zero-many";
+      const one = kind === "erd-one" || kind === "erd-only-one" || kind === "erd-one-many";
+      const zero = kind === "erd-zero-one" || kind === "erd-zero-many";
+      ctx.beginPath();
+      if (many) {
+        const base = at(L);
+        for (const side of [w, -w]) {
+          const e = at(0, side);
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(e.x, e.y);
+        }
+      }
+      const bar = (d: number) => {
+        const a = at(d, w),
+          b = at(d, -w);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      };
+      if (one || kind === "erd-zero-one") bar(L * (many ? 1.25 : 0.55));
+      if (kind === "erd-only-one") bar(L * 0.95);
+      ctx.stroke();
+      if (zero) {
+        const c = at(L * 1.7);
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, w * 0.7, 0, Math.PI * 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+export function drawLine(ctx: CanvasRenderingContext2D, geom: LineGeom, color: string, opts: { sw?: number; dash?: boolean; bs?: Item["bs"]; arrows?: Item["arrows"]; cs?: Cap; ce?: Cap } = {}, bg = "#ffffff") {
   const sw = opts.sw || 2.2,
     arrows = opts.arrows || "end";
   const { pts, bez } = geom;
@@ -529,7 +658,7 @@ export function drawLine(ctx: CanvasRenderingContext2D, geom: LineGeom, color: s
   ctx.lineWidth = sw;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.setLineDash(opts.dash ? [sw * 4, sw * 3] : []);
+  ctx.setLineDash(opts.bs === "dotted" ? [sw, sw * 2] : opts.dash || opts.bs === "dashed" ? [sw * 4, sw * 3] : []);
   ctx.beginPath();
   if (bez) {
     ctx.moveTo(bez[0].x, bez[0].y);
@@ -541,8 +670,28 @@ export function drawLine(ctx: CanvasRenderingContext2D, geom: LineGeom, color: s
   ctx.stroke();
   ctx.setLineDash([]);
   const n = pts.length;
-  if (arrows !== "none") head(ctx, pts[n - 1], bez ? bez[2] : pts[n - 2], color, sw);
-  if (arrows === "both") head(ctx, pts[0], bez ? bez[1] : pts[1], color, sw);
+  const endFrom = bez ? bez[2] : pts[n - 2],
+    startFrom = bez ? bez[1] : pts[1];
+  if (opts.ce || opts.cs) {
+    cap(ctx, pts[n - 1], endFrom, opts.ce ?? "none", color, sw, bg);
+    cap(ctx, pts[0], startFrom, opts.cs ?? "none", color, sw, bg);
+    return;
+  }
+  if (arrows !== "none") head(ctx, pts[n - 1], endFrom, color, sw);
+  if (arrows === "both") head(ctx, pts[0], startFrom, color, sw);
+}
+
+/** The point at fraction p (0–1) along a polyline. */
+export function pointAt(pts: Pt[], p: number): Pt {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  let d = total * Math.max(0, Math.min(1, p));
+  for (let i = 1; i < pts.length; i++) {
+    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    if (d <= seg && seg > 0) return { x: pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * d) / seg, y: pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * d) / seg };
+    d -= seg;
+  }
+  return pts[pts.length - 1] ?? { x: 0, y: 0 };
 }
 
 /** The point halfway along a polyline. */
@@ -559,9 +708,8 @@ export function midpoint(pts: Pt[]): Pt {
 }
 
 /** A label pill in the middle of a connector ("Yes", "No", "HTTPS"…). */
-export function drawLineLabel(ctx: CanvasRenderingContext2D, pts: Pt[], text: string, t: Theme) {
-  const m = midpoint(pts),
-    fs = 13;
+export function drawLineLabel(ctx: CanvasRenderingContext2D, pts: Pt[], text: string, t: Theme, at = 0.5, fs = 13) {
+  const m = pointAt(pts, at);
   ctx.font = `500 ${fs}px ${t.font}`;
   const label = text.split("\n")[0].slice(0, 60);
   const w = ctx.measureText(label).width + 14,
@@ -645,9 +793,36 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
  * text too small to read is skipped, which keeps zoomed-out boards fast.
  */
 export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: Theme, zoom: number, hideText = false, hideCell?: [number, number] | null) {
+  if (it.rot && it.type !== "line" && it.type !== "comment") {
+    const c = center(it);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate((it.rot * Math.PI) / 180);
+    ctx.translate(-c.x, -c.y);
+    drawItemInner(ctx, it, get, t, zoom, hideText, hideCell);
+    ctx.restore();
+    return;
+  }
+  drawItemInner(ctx, it, get, t, zoom, hideText, hideCell);
+}
+
+/** Applies an item's border settings (colour, width, style, opacity) and strokes the current path. */
+function border(ctx: CanvasRenderingContext2D, it: Item, t: Theme, defW: number, defColor: string) {
+  const w = it.sw ?? defW;
+  if (w <= 0) return;
+  ctx.strokeStyle = it.bc ? fillOf(it.bc, t) : defColor;
+  ctx.lineWidth = w;
+  ctx.setLineDash(it.bs === "dotted" ? [w, w * 2] : it.dash || it.bs === "dashed" ? [Math.max(6, w * 3), Math.max(5, w * 2.5)] : []);
+  ctx.globalAlpha = it.bop ?? 1;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+}
+
+function drawItemInner(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: Theme, zoom: number, hideText: boolean, hideCell?: [number, number] | null) {
   const c = fillOf(it.color, t);
   const op = it.op ?? 1;
-  const showText = !hideText && !!it.text && (it.fs || 16) * zoom >= 3.5;
+  const showText = !hideText && !!it.text && (it.fit || (it.fs || 16) * zoom >= 3.5);
   switch (it.type) {
     case "sticky":
       ctx.globalAlpha = op;
@@ -656,12 +831,20 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
       ctx.fillStyle = c;
       ctx.fillRect(it.x, it.y, it.w, it.h);
       ctx.globalAlpha = 1;
-      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true);
+      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true, zoom);
       break;
     case "rect":
     case "ellipse":
     case "shape": {
       const kind: ShapeKind = it.type === "shape" ? it.shape || "rect" : it.type === "rect" ? "round" : "ellipse";
+      const flip = it.fh || it.fv;
+      if (flip) {
+        const c = center(it);
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(it.fh ? -1 : 1, it.fv ? -1 : 1);
+        ctx.translate(-c.x, -c.y);
+      }
       ctx.beginPath();
       shapePath(ctx, kind, it.x, it.y, it.w, it.h);
       if (it.color !== "none") {
@@ -670,18 +853,16 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
         ctx.fill();
         ctx.globalAlpha = 1;
       }
-      ctx.strokeStyle = t.ink;
-      ctx.lineWidth = it.sw ?? 1.6;
-      ctx.setLineDash(it.dash ? [6, 5] : []);
-      if (ctx.lineWidth > 0) ctx.stroke();
-      ctx.setLineDash([]);
-      if (kind === "cylinder") {
+      border(ctx, it, t, 1.6, t.ink);
+      if (kind === "cylinder" && (it.sw ?? 1.6) > 0) {
+        ctx.strokeStyle = it.bc ? fillOf(it.bc, t) : t.ink;
         const e = Math.min(it.h * 0.15, 30);
         ctx.beginPath();
         ctx.ellipse(it.x + it.w / 2, it.y + e, it.w / 2, e, 0, 0, Math.PI);
         ctx.stroke();
       }
-      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true);
+      if (flip) ctx.restore();
+      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true, zoom);
       break;
     }
     case "mind":
@@ -694,11 +875,11 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
       ctx.strokeStyle = t.ink;
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true);
+      if (showText) drawText(ctx, it, textOn(it.color, t, op), t, true, zoom);
       break;
     case "text":
       ctx.globalAlpha = op;
-      if (showText) drawText(ctx, it, c, t, false);
+      if (showText) drawText(ctx, it, c, t, false, zoom);
       ctx.globalAlpha = 1;
       break;
     case "frame":
@@ -737,9 +918,12 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
     case "line": {
       const g = lineGeom(it, get);
       ctx.globalAlpha = op;
-      drawLine(ctx, g, c, it);
+      drawLine(ctx, g, c, it, t.bg);
       ctx.globalAlpha = 1;
-      if (!hideText && it.text && 13 * zoom >= 3.5) drawLineLabel(ctx, g.pts, it.text, t);
+      if (!hideText && 13 * zoom >= 3.5) {
+        if (it.labels?.length) for (const l of it.labels) drawLineLabel(ctx, g.pts, l.t, t, l.p, it.fs || 13);
+        else if (it.text) drawLineLabel(ctx, g.pts, it.text, t);
+      }
       break;
     }
     case "image": {
@@ -767,6 +951,28 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
 
 /* ================= import ================= */
 
+const CAPS: Cap[] = ["none", "arrow", "triangle", "stealth", "diamond", "diamond-open", "circle", "circle-open", "bar", "erd-one", "erd-many", "erd-only-one", "erd-zero-one", "erd-one-many", "erd-zero-many"];
+function cleanRich(list: unknown[]): Para[] {
+  return list.slice(0, 500).map((p) => {
+    const o = (p ?? {}) as Record<string, unknown>;
+    const r = (Array.isArray(o.r) ? o.r : []).slice(0, 500).map((x: unknown) => {
+      const q = (x ?? {}) as Record<string, unknown>;
+      const run: Para["r"][number] = { t: String(q.t ?? "").slice(0, 5000) };
+      if (q.b) run.b = 1;
+      if (q.i) run.i = 1;
+      if (q.u) run.u = 1;
+      if (q.s) run.s = 1;
+      if (typeof q.c === "string") run.c = q.c.slice(0, 40);
+      if (typeof q.a === "string" && /^https?:/.test(q.a)) run.a = q.a.slice(0, 500);
+      return run;
+    });
+    const para: Para = { r };
+    if (o.li === "ul" || o.li === "ol") para.li = o.li;
+    if (typeof o.n === "number") para.n = o.n;
+    return para;
+  });
+}
+
 /** Cleans items from a file, an old snapshot or an importer. */
 export function sanitize(list: unknown): Item[] {
   if (!Array.isArray(list)) throw new Error("No items list found.");
@@ -790,6 +996,19 @@ export function sanitize(list: unknown): Item[] {
         color: typeof i.color === "string" ? i.color.slice(0, 32) : "ink",
       };
       if (typeof i.sw === "number") o.sw = Math.max(0, Math.min(80, i.sw));
+      if (typeof i.rot === "number" && isFinite(i.rot) && i.rot % 360) o.rot = i.rot % 360;
+      if (i.ta === "l" || i.ta === "c" || i.ta === "r") o.ta = i.ta;
+      if (i.va === "t" || i.va === "m" || i.va === "b") o.va = i.va;
+      if (typeof i.tc === "string") o.tc = i.tc.slice(0, 32);
+      if (typeof i.ff === "string") o.ff = i.ff.slice(0, 40);
+      if (i.fit === true) o.fit = true;
+      if (typeof i.bc === "string") o.bc = i.bc.slice(0, 32);
+      if (i.bs === "solid" || i.bs === "dashed" || i.bs === "dotted") o.bs = i.bs;
+      if (typeof i.bop === "number") o.bop = Math.max(0, Math.min(1, i.bop));
+      if (typeof i.g === "string") o.g = i.g.slice(0, 60);
+      if (i.fh === true) o.fh = true;
+      if (i.fv === true) o.fv = true;
+      if (Array.isArray(i.rich)) o.rich = cleanRich(i.rich);
       if (i.dash === true) o.dash = true;
       if (typeof i.op === "number") o.op = Math.max(0.05, Math.min(1, i.op));
       if (type === "line") {
@@ -798,6 +1017,10 @@ export function sanitize(list: unknown): Item[] {
         if (i.route === "elbow" || i.route === "curve") o.route = i.route;
         if (i.arrows === "none" || i.arrows === "both") o.arrows = i.arrows;
         if (typeof i.text === "string" && i.text) o.text = i.text.slice(0, 200);
+        if (CAPS.includes(i.cs as Cap)) o.cs = i.cs as Cap;
+        if (CAPS.includes(i.ce as Cap)) o.ce = i.ce as Cap;
+        if (Array.isArray(i.labels)) o.labels = i.labels.slice(0, 20).map((l: { t?: unknown; p?: unknown }) => ({ t: String(l?.t ?? "").slice(0, 300), p: Math.max(0, Math.min(1, num(l?.p, 0.5))) }));
+        if (typeof i.fs === "number") o.fs = Math.min(100, Math.max(6, i.fs));
         return o;
       }
       o.text = String(i.text ?? "").slice(0, 20000);

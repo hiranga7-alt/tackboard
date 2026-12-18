@@ -13,7 +13,7 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return new Response("Sign in first", { status: 401 });
-  const { board, token, target } = (await req.json().catch(() => ({}))) as { board?: string; token?: string; target?: string };
+  const { board, token, target, raw } = (await req.json().catch(() => ({}))) as { board?: string; token?: string; target?: string; raw?: boolean };
   if (!board || !token || !target) return new Response("Board link and access token are required", { status: 400 });
   const { role } = await getAccess(target, user);
   if (!canEdit(role)) return new Response("You can't add to this board", { status: 403 });
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
           return (await put(`boards/${target}/miro-${randomId(12)}.${ext}`, buf, { access: "public", contentType: type })).url;
         }
       : embedImage;
-    return Response.json(await importMiroBoard(board, token, save));
+    return Response.json(await importMiroBoard(board, token, save, { raw: !!raw }));
   } catch (e) {
     if (e instanceof MiroError) return new Response(e.message, { status: e.status });
     return new Response("Couldn't reach Miro. Try again in a moment.", { status: 502 });

@@ -258,8 +258,8 @@ function BoardView({ id }: { id: string }) {
         await fetch(`/api/boards/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
         document.title = `${name} · Tackboard`;
       }}
-      miroImport={async (b, token) => {
-        const r = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board: b, token }) });
+      miroImport={async (b, token, raw) => {
+        const r = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board: b, token, raw }) });
         if (!r.ok) throw new Error((await r.text()) || "Import failed");
         return r.json();
       }}

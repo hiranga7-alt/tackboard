@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BoardEngine, type UIState } from "./engine";
 import { exportBoard } from "./export";
 import { sanitize } from "./draw";
+import { growTextBoxes } from "./text";
+import { download } from "./export";
 import { prepareImage, type Uploader } from "./images";
 import { importRtb } from "./importRtb";
 import type { Store } from "./store";
@@ -21,7 +23,8 @@ import { FORMATS } from "./formats";
 const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
 import { Icon } from "./icons";
 
-export type MiroImporter = (board: string, token: string) => Promise<{ name: string; items: Item[]; skipped: number }>;
+export type MiroReport = { imported: Record<string, number>; approximated: string[]; skipped: Record<string, number> };
+export type MiroImporter = (board: string, token: string, raw?: boolean) => Promise<{ name: string; items: Item[]; skipped: number; report?: MiroReport; raw?: unknown }>;
 
 type Props = {
   store: Store;
@@ -43,7 +46,7 @@ type Props = {
   onDeleteBoard?: () => void;
 };
 
-type Modal = null | "help" | "file" | "miro" | "templates";
+type Modal = null | "help" | "file" | "miro" | "templates" | "report";
 
 export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -59,6 +62,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [report, setReport] = useState<{ name: string; count: number; report?: MiroReport; raw?: unknown } | null>(null);
   const [shapesOpen, setShapesOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -490,6 +494,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           <span className="sep" />
           {ui?.hasText && (
             <>
+              {(["l", "c", "r"] as const).map((a) => (
+                <button key={a} className="ib sm" aria-pressed={ui.selTa === a} title={`Align ${a === "l" ? "left" : a === "c" ? "centre" : "right"}`} aria-label={`Align ${a === "l" ? "left" : a === "c" ? "centre" : "right"}`} onClick={() => eng?.setAlign(a)}>
+                  <Icon name={`align-${a}`} size={18} />
+                </button>
+              ))}
               <button className="tb" onClick={() => eng?.fontSize(false)} title="Smaller text">
                 A−
               </button>
@@ -498,6 +507,16 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
               </button>
               <span className="sep" />
             </>
+          )}
+          {ui?.canGroup && (
+            <button className="tb" title="Group (Ctrl+G)" onClick={() => eng?.group()}>
+              Group
+            </button>
+          )}
+          {ui?.grouped && (
+            <button className="tb" title="Ungroup (Ctrl+Shift+G)" onClick={() => eng?.ungroup()}>
+              Ungroup
+            </button>
           )}
           <button className="tb" onClick={() => eng?.toFront()}>
             Front
@@ -518,6 +537,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       {!busy && toast && <div className="toast">{toast}</div>}
 
       {modal === "help" && <HelpModal onClose={() => setModal(null)} />}
+      {modal === "report" && report && <ImportReportModal data={report} onClose={() => setModal(null)} />}
       {modal === "templates" && (
         <TemplateGallery
           onClose={() => setModal(null)}
@@ -532,11 +552,12 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       {modal === "miro" && miroImport && (
         <MiroModal
           onClose={() => setModal(null)}
-          run={async (b, t) => {
-            const r = await miroImport(b, t);
-            eng?.insertCentered(sanitize(r.items));
-            setModal(null);
-            setToast(`Imported ${r.items.length} items from "${r.name}"${r.skipped ? ` (${r.skipped} couldn't be converted)` : ""}. Ctrl+Z undoes it.`);
+          run={async (b, t, raw) => {
+            const r = await miroImport(b, t, raw);
+            const items = growTextBoxes(sanitize(r.items), getComputedStyle(document.body).fontFamily);
+            eng?.insertCentered(items);
+            setReport({ name: r.name, count: items.length, report: r.report, raw: r.raw });
+            setModal("report");
           }}
         />
       )}
@@ -641,7 +662,8 @@ function FileModal({ onClose, onLoad }: { onClose: () => void; onLoad: (t: strin
   );
 }
 
-function MiroModal({ onClose, run }: { onClose: () => void; run: (board: string, token: string) => Promise<void> }) {
+function MiroModal({ onClose, run }: { onClose: () => void; run: (board: string, token: string, raw: boolean) => Promise<void> }) {
+  const [raw, setRaw] = useState(false);
   const [board, setBoard] = useState("");
   const [token, setToken] = useState("");
   const [msg, setMsg] = useState("");
@@ -655,7 +677,7 @@ function MiroModal({ onClose, run }: { onClose: () => void; run: (board: string,
           setBusy(true);
           setMsg("");
           try {
-            await run(board, token);
+            await run(board, token, raw);
           } catch (err) {
             setMsg((err as Error).message);
           } finally {
@@ -670,6 +692,9 @@ function MiroModal({ onClose, run }: { onClose: () => void; run: (board: string,
         <label className="lbl">
           Miro access token
           <input className="field mono" required type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="eyJtaXJv…" autoComplete="off" />
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Also keep Miro's raw data so I can download it (for troubleshooting)
         </label>
         <details className="how">
           <summary>How do I get an access token?</summary>
@@ -697,6 +722,63 @@ function MiroModal({ onClose, run }: { onClose: () => void; run: (board: string,
         </div>
         {msg && <p className="err">{msg}</p>}
       </form>
+    </Modal>
+  );
+}
+
+function ImportReportModal({ data, onClose }: { data: { name: string; count: number; report?: MiroReport; raw?: unknown }; onClose: () => void }) {
+  const r = data.report;
+  const skipped = r ? Object.entries(r.skipped) : [];
+  return (
+    <Modal title={`Imported "${data.name}"`} onClose={onClose}>
+      <p className="muted">
+        {data.count} items added to this board. Ctrl+Z removes them all in one step.
+      </p>
+      {r && (
+        <>
+          <h3>Brought across</h3>
+          <ul className="rep">
+            {Object.entries(r.imported).map(([k, n]) => (
+              <li key={k}>
+                <b>{n}</b> {k}
+              </li>
+            ))}
+          </ul>
+          {!!r.approximated.length && (
+            <>
+              <h3>Approximated</h3>
+              <ul className="rep">
+                {r.approximated.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {!!skipped.length && (
+            <>
+              <h3>Not imported</h3>
+              <ul className="rep">
+                {skipped.map(([k, n]) => (
+                  <li key={k}>
+                    <b>{n}</b> {k} (not available through Miro's API or not supported yet)
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+      <div className="row">
+        {!!data.raw && (
+          <button className="btn" onClick={() => download(new Blob([JSON.stringify(data.raw, null, 1)], { type: "application/json" }), `${data.name.replace(/[^\p{L}\p{N} _.-]+/gu, "") || "miro"}-raw-miro-data.json`)}>
+            Download raw Miro data
+          </button>
+        )}
+        <span className="sp" />
+        <button className="btn pri" onClick={onClose}>
+          Done
+        </button>
+      </div>
     </Modal>
   );
 }

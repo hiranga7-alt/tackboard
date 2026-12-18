@@ -188,8 +188,8 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
               }
             : undefined
         }
-        miroImport={async (board, token) => {
-          const res = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board, token, target: boardId }) });
+        miroImport={async (board, token, raw) => {
+          const res = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board, token, target: boardId, raw }) });
           if (!res.ok) throw new Error((await res.text()) || "Import failed");
           return res.json();
         }}
