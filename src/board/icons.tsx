@@ -52,6 +52,7 @@ const PATHS: Record<string, string> = {
   menu: "M12 5h.01M12 12h.01M12 19h.01",
   search: "M11 4a7 7 0 110 14 7 7 0 010-14zM20 20l-4-4",
   "line-plain": "M4 19L20 5",
+  talktrack: "M3 6h12v12H3zM15 10l6-3v10l-6-3",
   "align-l": "M4 6h16M4 10h10M4 14h16M4 18h10",
   "align-c": "M4 6h16M7 10h10M4 14h16M7 18h10",
   "align-r": "M4 6h16M10 10h10M4 14h16M10 18h10",

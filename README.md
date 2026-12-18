@@ -133,9 +133,32 @@ Selected items get a colour button with a 48-colour palette, a custom colour pic
 
 **Templates** opens a searchable gallery with previews: retrospective, starfish retro, brainstorm, pros and cons, 5 Whys, fishbone, kanban, weekly plan, roadmap, timeline, Eisenhower matrix, sprint planning, meeting notes, OKRs, SWOT, lean canvas, business model canvas, impact/effort matrix, decision matrix, customer journey map, empathy map, user persona, user story map, flowchart, swimlane process, mind map, org chart and network diagram.
 
+## Engage, history and organising
+
+- **Timer and voting** (clock button in the top bar): a countdown everyone on the board sees (with a sound at the end), and dot voting: set votes per person, everyone clicks items, end the session to see ranked results with badges on the board.
+- **Talktrack** (More tools → Record a Talktrack): records your screen and voice and adds the video to the board as a card anyone can play. On the web this needs Vercel Blob storage.
+- **Version history** (⋮ → Board → Version history): a version is saved automatically every ~10 minutes while the board changes; name and save one any time; restore with one click (undoable).
+- **Catch up**: when you reopen a board, a chip shows how many items were added or changed since your last visit, with a list to jump to each.
+- **Status** (In progress, In review, Approved, Archived) and **Details** (⋮ → Board).
+- **Prototype links**: select an item → Link → pick a frame or a web address. Ctrl+click follows a link; while presenting (Shift+P) a click does, so linked frames work as a clickable prototype (Formats → Prototype inserts a starter).
+- **Groups**: Ctrl+G / Ctrl+Shift+G; clicking one item selects its group.
+- **Boards page**: search, Starred, Shared with me, and Spaces (folders) in a sidebar.
+- **Accessibility** (⋮ → Accessibility): precise selection, colour names on items (differentiate without colour), and an accessibility checker (low contrast, small text, unlabelled images and icons).
+
+> **Updating an existing web deployment:** run `db/schema.sql` again in the Neon SQL editor (it's safe to re-run). It adds the `board_version` and `board_star` tables and the board `space` column.
+
 ## Importing from Miro
 
-**From a board link (full import).** *Import / Export → From a Miro board link.* Paste the board's link and a Miro access token (Miro → Settings → Your apps → Create new app → tick `boards:read` → *Install app and get OAuth token*). It uses Miro's official REST API to bring in stickies, shapes, text, frames, connectors, cards and images in their original positions. The token is used for that request only and is never stored.
+**From a board link (full import).** *Import / Export → From a Miro board link.* Paste the board's link and a Miro access token (Miro → Settings → Your apps → Create new app → tick `boards:read` → *Install app and get OAuth token*). It uses Miro's official REST API and keeps:
+
+- exact positions, sizes and **rotation**, including items inside nested frames;
+- sticky notes in Miro's colours with **auto-fitting text**, alignment and tags;
+- shapes with fill and border colour, opacity, border width and dashed/dotted style, font, size, colour and alignment;
+- **formatted text** (bold, italic, underline, strikethrough, colours, links, bullet and numbered lists);
+- connectors with their **exact attachment points**, straight/elbow/curved style, every Miro end cap (arrows, diamonds, circles, ERD crow's feet), dashes and captions at their positions;
+- frames, **groups**, cards (title, description, due date, colour), mind maps, documents/embeds (preview image or title + link) and images at **original resolution**.
+
+After the import a report lists what came across, what was approximated (for example how elbow connectors bend between their end points) and anything Miro's API doesn't expose (such as Miro tables). Tick *keep Miro's raw data* to download exactly what Miro returned, which is useful for reporting a difference. The token is used for that request only and is never stored.
 
 **From a `.rtb` backup (images only).** *Import / Export → Miro backup (.rtb)*, or drop the file on the board. A `.rtb` file is a zip archive, but Miro **encrypts** the board layout inside it (`canvas.json`), so it can't be read by other apps. Tackboard brings in what isn't encrypted: the board's name and every embedded image, laid out in a grid inside a frame. For everything else, use the board-link import.
 

@@ -187,8 +187,19 @@ export function pathPoints(it: Item): Pt[] {
 }
 
 /** Topmost item under a world point. `list` must be sorted bottom → top. */
-export function hitTest(list: Item[], pt: Pt, get: Getter, zoom: number, filter?: (it: Item) => boolean): Item | null {
-  const tol = 8 / zoom;
+let hitCtx: CanvasRenderingContext2D | null = null;
+/** Exact test against a shape's outline (used in precise selection). */
+function inShape(it: Item, p: Pt) {
+  hitCtx ??= document.createElement("canvas").getContext("2d");
+  if (!hitCtx) return true;
+  const kind: ShapeKind = it.type === "shape" ? it.shape || "rect" : it.type === "rect" ? "round" : "ellipse";
+  hitCtx.beginPath();
+  shapePath(hitCtx, kind, it.x, it.y, it.w, it.h);
+  const q = it.fh || it.fv ? { x: it.fh ? 2 * (it.x + it.w / 2) - p.x : p.x, y: it.fv ? 2 * (it.y + it.h / 2) - p.y : p.y } : p;
+  return hitCtx.isPointInPath(q.x, q.y);
+}
+export function hitTest(list: Item[], pt: Pt, get: Getter, zoom: number, filter?: (it: Item) => boolean, precise = false): Item | null {
+  const tol = (precise ? 3 : 8) / zoom;
   for (let i = list.length - 1; i >= 0; i--) {
     const it = list[i];
     if (filter && !filter(it)) continue;
@@ -213,7 +224,7 @@ export function hitTest(list: Item[], pt: Pt, get: Getter, zoom: number, filter?
         break;
       }
       default:
-        if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) return it;
+        if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h && (!precise || it.type !== "shape" || inShape(it, p))) return it;
     }
   }
   return null;
@@ -943,6 +954,48 @@ function drawItemInner(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: 
     case "icon":
       drawIcon(ctx, it, t, zoom, hideText);
       break;
+    case "video": {
+      // a recorded walkthrough: poster frame, play button, title and length
+      const im = it.src ? getImage(it.src) : null;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(it.x, it.y, it.w, it.h, 10);
+      ctx.clip();
+      ctx.fillStyle = "#1d1d1f";
+      ctx.fillRect(it.x, it.y, it.w, it.h);
+      if (im?.complete && im.naturalWidth) ctx.drawImage(im, it.x, it.y, it.w, it.h);
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      ctx.fillRect(it.x, it.y, it.w, it.h);
+      ctx.restore();
+      const r = Math.min(it.w, it.h) * 0.14,
+        cx = it.x + it.w / 2,
+        cy = it.y + it.h / 2;
+      ctx.fillStyle = "rgba(255,255,255,.92)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1d1d1f";
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.35, cy - r * 0.5);
+      ctx.lineTo(cx + r * 0.55, cy);
+      ctx.lineTo(cx - r * 0.35, cy + r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      if (!hideText && 13 * zoom >= 3.5) {
+        ctx.font = `600 14px ${t.font}`;
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(it.text || "Talktrack", it.x + 12, it.y + 10, it.w - 24);
+        if (it.dur) {
+          const d = `${Math.floor(it.dur / 60)}:${String(Math.round(it.dur % 60)).padStart(2, "0")}`;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(d, it.x + it.w - 12, it.y + it.h - 10);
+        }
+      }
+      break;
+    }
     case "table":
       drawTable(ctx, it, t, zoom, hideCell);
       break;
@@ -1006,6 +1059,7 @@ export function sanitize(list: unknown): Item[] {
       if (i.bs === "solid" || i.bs === "dashed" || i.bs === "dotted") o.bs = i.bs;
       if (typeof i.bop === "number") o.bop = Math.max(0, Math.min(1, i.bop));
       if (typeof i.g === "string") o.g = i.g.slice(0, 60);
+      if (typeof i.link === "string" && /^(#[\w-]+|https?:\/\/)/.test(i.link)) o.link = i.link.slice(0, 1000);
       if (i.fh === true) o.fh = true;
       if (i.fv === true) o.fv = true;
       if (Array.isArray(i.rich)) o.rich = cleanRich(i.rich);
@@ -1026,7 +1080,13 @@ export function sanitize(list: unknown): Item[] {
       o.text = String(i.text ?? "").slice(0, 20000);
       o.fs = Math.min(200, Math.max(6, num(i.fs, 16)));
       if (type === "shape") o.shape = SHAPES.includes(i.shape as ShapeKind) ? (i.shape as ShapeKind) : "rect";
-      if (type === "image" && typeof i.src === "string" && /^(https:|data:image\/)/.test(i.src)) o.src = i.src;
+      // images: hosted (https), embedded (data:) or stored by the desktop app (/images/…)
+      const okSrc = (v: unknown) => typeof v === "string" && /^(https:|data:image\/|\/images\/[\w.-]+$)/.test(v);
+      if ((type === "image" || type === "video") && okSrc(i.src)) o.src = i.src as string;
+      if (type === "video") {
+        if (typeof i.media === "string" && /^(https:|\/images\/[\w.-]+$)/.test(i.media)) o.media = i.media;
+        if (typeof i.dur === "number") o.dur = Math.max(0, i.dur);
+      }
       if (type === "comment" && typeof i.author === "string") o.author = i.author.slice(0, 80);
       if (type === "icon") {
         o.d = typeof i.d === "string" ? i.d.slice(0, 8000) : "";

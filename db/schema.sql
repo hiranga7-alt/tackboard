@@ -58,3 +58,22 @@ CREATE TABLE IF NOT EXISTS "board_member" (
   PRIMARY KEY ("boardId", "email")
 );
 CREATE INDEX IF NOT EXISTS "board_member_email_idx" ON "board_member" ("email");
+
+-- Added in the "version history, stars and spaces" update. Safe to run again on an existing database.
+ALTER TABLE "board" ADD COLUMN IF NOT EXISTS "space" text;
+
+CREATE TABLE IF NOT EXISTS "board_version" (
+  "id" text PRIMARY KEY,
+  "boardId" text NOT NULL REFERENCES "board"("id") ON DELETE CASCADE,
+  "name" text,
+  "count" integer NOT NULL DEFAULT 0,
+  "items" jsonb NOT NULL,
+  "createdAt" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "board_version_board_idx" ON "board_version" ("boardId", "createdAt");
+
+CREATE TABLE IF NOT EXISTS "board_star" (
+  "userId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "boardId" text NOT NULL REFERENCES "board"("id") ON DELETE CASCADE,
+  PRIMARY KEY ("userId", "boardId")
+);

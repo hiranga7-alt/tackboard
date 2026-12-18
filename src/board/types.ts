@@ -1,4 +1,4 @@
-export type ItemType = "sticky" | "rect" | "ellipse" | "shape" | "text" | "frame" | "path" | "line" | "image" | "comment" | "mind" | "icon" | "table";
+export type ItemType = "sticky" | "rect" | "ellipse" | "shape" | "text" | "frame" | "path" | "line" | "image" | "comment" | "mind" | "icon" | "table" | "video";
 /** A connector end: attached to an item (optionally at a relative point 0–1 on it) or a free point. */
 export type End = { id: string; px?: number; py?: number } | { x: number; y: number };
 /** Line-end styles (from Miro's stroke caps). */
@@ -58,8 +58,11 @@ export interface Item {
   to?: End;
   route?: Route;
   arrows?: Arrows;
-  /** image items */
+  /** image items (and a video's poster frame) */
   src?: string;
+  /** video items: the recording's address and length in seconds */
+  media?: string;
+  dur?: number;
   /** rotation in degrees, clockwise, around the centre */
   rot?: number;
   /** text alignment: horizontal l/c/r, vertical t/m/b */
@@ -83,6 +86,8 @@ export interface Item {
   /** mirror a shape's outline horizontally / vertically (its text stays upright) */
   fh?: boolean;
   fv?: boolean;
+  /** prototype / hyperlink: "#<frame id>" jumps to a frame, otherwise a web address */
+  link?: string;
   /** group id: items sharing it are selected and moved together */
   g?: string;
   /** comment items */
@@ -165,9 +170,16 @@ export interface OtherUser {
 }
 
 /** Settings shared by everyone on a board. */
+export type BoardStatus = "progress" | "review" | "approved" | "archived";
 export interface BoardMeta {
   bg?: string;
   grid?: "dots" | "lines" | "none";
+  /** workflow status shown next to the board name */
+  status?: BoardStatus;
+  /** shared countdown: end time (ms since epoch) while running, or the remaining ms while paused */
+  timer?: { end?: number; left?: number; dur: number };
+  /** dot-voting session: votes per person, and each voter's chosen item ids */
+  vote?: { active: boolean; per: number; votes: Record<string, string[]>; results?: boolean };
 }
 
 /** The short palette: classic sticky colours plus ink, red and blue. */
@@ -204,7 +216,7 @@ export function toColor(c: unknown, fallback: string) {
   return fallback;
 }
 export const SHAPES: ShapeKind[] = ["rect", "round", "ellipse", "triangle", "diamond", "pentagon", "hexagon", "octagon", "star", "parallelogram", "trapezoid", "cylinder", "bubble", "arrow", "cross", "cloud", "document", "chevron"];
-export const ITEM_TYPES: ItemType[] = ["sticky", "rect", "ellipse", "shape", "text", "frame", "path", "line", "image", "comment", "mind", "icon", "table"];
+export const ITEM_TYPES: ItemType[] = ["sticky", "rect", "ellipse", "shape", "text", "frame", "path", "line", "image", "comment", "mind", "icon", "table", "video"];
 export const FRAME_PRESETS: [string, [number, number] | null][] = [
   ["Custom (drag)", null],
   ["16:9 slide", [960, 540]],

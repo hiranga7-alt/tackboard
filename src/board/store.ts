@@ -41,6 +41,7 @@ export class MemoryStore implements Store {
   }
   setMeta(patch: Partial<BoardMeta>) {
     this.meta = { ...this.meta, ...patch };
+    for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (this.meta as Record<string, unknown>)[k];
     for (const s of this.subs) s();
   }
   private emit() {
@@ -124,7 +125,7 @@ export class LiveStore implements Store {
   setMeta(patch: Partial<BoardMeta>) {
     if (!this.meta) return;
     this.room.batch(() => {
-      for (const [k, v] of Object.entries(patch)) v === undefined ? this.meta!.delete(k) : this.meta!.set(k, v as string);
+      for (const [k, v] of Object.entries(patch)) v === undefined ? this.meta!.delete(k) : this.meta!.set(k, JSON.parse(JSON.stringify(v)));
     });
   }
   list() {

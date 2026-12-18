@@ -57,6 +57,8 @@ export const boards = pgTable("board", {
   linkToken: text("linkToken").notNull(),
   /** Last saved copy of the board's items, so content is never only in Liveblocks. */
   snapshot: jsonb("snapshot").$type<unknown[]>(),
+  /** The owner's folder ("space") for this board. */
+  space: text("space"),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
 });
@@ -73,4 +75,24 @@ export const boardMembers = pgTable(
     addedAt: timestamp("addedAt", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.boardId, t.email] })],
+);
+
+/** Saved copies of a board: automatic (every ~10 minutes of changes) or named by someone. */
+export const boardVersions = pgTable("board_version", {
+  id: text("id").primaryKey(),
+  boardId: text("boardId").notNull().references(() => boards.id, { onDelete: "cascade" }),
+  name: text("name"),
+  count: integer("count").notNull().default(0),
+  items: jsonb("items").$type<unknown[]>().notNull(),
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+});
+
+/** Boards a person has starred. */
+export const boardStars = pgTable(
+  "board_star",
+  {
+    userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+    boardId: text("boardId").notNull().references(() => boards.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.boardId] })],
 );

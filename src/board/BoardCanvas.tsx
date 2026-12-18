@@ -18,6 +18,8 @@ import { ShapesPanel } from "./ShapesPanel";
 import { BoardMenu, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./BoardMenu";
 import { CommandPalette, FindBar, Presenter, type Command } from "./Overlays";
 import { TEMPLATES } from "./templates";
+import { TalktrackRecorder, VideoPlayer, type MediaUploader } from "./Talktrack";
+import { A11yPanel, CatchUpPanel, DetailsModal, EngagePanel, EngageStrip, HistoryPanel, LinkPopover, STATUS, changesSince, rememberSeen, type HistoryBridge } from "./Panels";
 import { FORMATS } from "./formats";
 
 const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
@@ -44,11 +46,18 @@ type Props = {
   onNewBoard?: () => void;
   onDuplicateBoard?: () => void;
   onDeleteBoard?: () => void;
+  /** Stable key for this board (catch-up memory) and this person (votes). */
+  boardKey?: string;
+  meId?: string;
+  history?: HistoryBridge;
+  /** Uploads Talktrack recordings (video). */
+  mediaUploader?: MediaUploader;
+  info?: { owner?: string; created?: string; updated?: string; location?: string };
 };
 
-type Modal = null | "help" | "file" | "miro" | "templates" | "report";
+type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y";
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard }: Props) {
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
@@ -64,6 +73,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [aiOpen, setAiOpen] = useState(false);
   const [report, setReport] = useState<{ name: string; count: number; report?: MiroReport; raw?: unknown } | null>(null);
   const [shapesOpen, setShapesOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [playing, setPlaying] = useState<Item | null>(null);
+  const [presentJump, setPresentJump] = useState<string | null>(null);
+  const [catchUp, setCatchUp] = useState<ReturnType<typeof changesSince>>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
@@ -76,9 +90,39 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   useEffect(() => setPrefsState(loadPrefs()), []);
   useEffect(() => {
     if (!eng) return;
-    eng.prefs = { wheel: prefs.wheel, snap: prefs.snap, gridSnap: prefs.gridSnap, singleKeys: prefs.singleKeys };
+    eng.prefs = { wheel: prefs.wheel, snap: prefs.snap, gridSnap: prefs.gridSnap, singleKeys: prefs.singleKeys, precise: prefs.precise, colorNames: prefs.colorNames };
+    eng.redraw();
     document.documentElement.classList.toggle("reduce-motion", prefs.reduceMotion);
   }, [eng, prefs]);
+  // catch up: what changed since this person last had the board open
+  useEffect(() => {
+    if (!boardKey) return;
+    const t = setTimeout(() => {
+      const c = changesSince(boardKey, store.list());
+      if (c && c.added.length + c.changed.length + c.removed > 0) setCatchUp(c);
+    }, 600);
+    const remember = () => rememberSeen(boardKey, store.list());
+    addEventListener("pagehide", remember);
+    return () => {
+      clearTimeout(t);
+      remember();
+      removeEventListener("pagehide", remember);
+    };
+  }, [boardKey, store]);
+  // links: frames inside the board, or web pages
+  useEffect(() => {
+    if (!eng) return;
+    eng.onLink = (link) => {
+      if (link.startsWith("#")) {
+        const f = store.get(link.slice(1));
+        if (!f) return setToast("That link points to a frame that no longer exists.");
+        if (presenting) setPresentJump(f.id);
+        else eng.zoomToBox({ x: f.x, y: f.y - 32, w: f.w, h: f.h + 32 }, 40, 2);
+      } else window.open(link, "_blank", "noopener");
+    };
+    eng.linkMode = presenting;
+    eng.onPlay = (it) => setPlaying(it);
+  }, [eng, store, presenting]);
   // re-render when board settings (background, grid) change
   useEffect(() => store.subscribe(() => bump((n) => n + 1)), [store]);
   const [title, setTitle] = useState(name);
@@ -88,6 +132,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     const e = new BoardEngine(wrapRef.current!, canvasRef.current!, edRef.current!, store, readonly);
     e.onUI = setUi;
     if (me) e.me = me;
+    e.meId = meId || me || "me";
     e.mount();
     requestAnimationFrame(() => e.fit());
     setEng(e);
@@ -277,8 +322,14 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         ...(onNewBoard ? [{ id: "new", label: "New board", group: "Board", run: onNewBoard }] : []),
         ...(onDuplicateBoard ? [{ id: "dup", label: "Duplicate board", group: "Board", run: onDuplicateBoard }] : []),
         { id: "help", label: "Keyboard shortcuts", group: "Help", k: "?", run: () => setModal("help") },
+        { id: "engage", label: "Timer and voting", group: "Engage", run: () => setModal("engage") },
+        ...(mediaUploader && !readonly ? [{ id: "talktrack", label: "Record a Talktrack (screen + voice)", group: "Engage", run: () => setRecording(true) }] : []),
+        { id: "details", label: "Board details", group: "Board", run: () => setModal("details") },
+        ...(history ? [{ id: "history", label: "Version history", group: "Board", run: () => setModal("history") }] : []),
+        { id: "a11y", label: "Accessibility checker", group: "Accessibility", run: () => setModal("a11y") },
       ];
 
+  useEffect(() => setLinkOpen(false), [ui?.selCount]);
   const showCtx = ui && ui.selCount > 0 && !ui.editing && !ui.busy && ui.tool === "select";
   const types = ui?.selTypes ?? [];
   const lineSel = types.includes("line");
@@ -319,12 +370,34 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
             onNewBoard={onNewBoard}
             onDuplicate={onDuplicateBoard}
             onDelete={readonly ? undefined : onDeleteBoard}
+            onDetails={() => setModal("details")}
+            onHistory={history && !readonly ? () => setModal("history") : undefined}
+            onCatchUp={() => {
+              const c = boardKey ? changesSince(boardKey, store.list()) : null;
+              if (!c) return setToast("Nothing to catch up on yet: changes are tracked from your next visit.");
+              setCatchUp(c);
+              setModal("catchup");
+            }}
+            onChecker={() => setModal("a11y")}
           />
           {readonly && <span className="badge">View only</span>}
+          {store.getMeta().status && (
+            <span className="badge status" style={{ background: STATUS[store.getMeta().status!].color }}>
+              {STATUS[store.getMeta().status!].label}
+            </span>
+          )}
         </div>
         <div className="sp" />
         <div className="bar panel">
           {right}
+          {!readonly && (
+            <button className="ib" onClick={() => setModal("engage")} title="Engage: timer and voting" aria-label="Engage: timer and voting">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2 2M9 2h6" />
+              </svg>
+            </button>
+          )}
           {ai && !readonly && (
             <button className={"tb ai-btn" + (aiOpen ? " on" : "")} onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} title="AI assistant">
               <Sparkle /> AI
@@ -376,6 +449,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           onAi={ai ? () => setAiOpen(true) : undefined}
           onPresent={startPresent}
           onInserted={(n) => setToast(`Added ${n}. Ctrl+Z removes it.`)}
+          onTalktrack={mediaUploader ? () => setRecording(true) : undefined}
         />
       )}
       {readonly && (
@@ -395,8 +469,59 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       )}
       {shapesOpen && !readonly && <ShapesPanel eng={eng} onClose={() => setShapesOpen(false)} onUpload={() => imgInput.current?.click()} />}
       {findOpen && eng && <FindBar eng={eng} onClose={() => setFindOpen(false)} />}
+      {eng && !presenting && (
+        <div className="top-center">
+          <EngageStrip eng={eng} meta={store.getMeta()} readonly={readonly} onOpen={() => setModal("engage")} />
+          {recording && mediaUploader && (
+            <TalktrackRecorder
+              eng={eng}
+              upload={mediaUploader}
+              uploadPoster={(b) => uploader(b)}
+              onDone={() => setRecording(false)}
+              onError={(m) => setToast(m)}
+            />
+          )}
+          {catchUp && modal !== "catchup" && (
+            <div className="chip-live">
+              <b>
+                {catchUp.added.length + catchUp.changed.length + catchUp.removed} changes since your last visit
+              </b>
+              <button className="link" onClick={() => setModal("catchup")}>
+                Catch up
+              </button>
+              <button className="link" aria-label="Dismiss" onClick={() => setCatchUp(null)}>
+                ✕
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {modal === "engage" && eng && <EngagePanel eng={eng} meta={store.getMeta()} onClose={() => setModal(null)} />}
+      {modal === "history" && history && eng && (
+        <HistoryPanel
+          bridge={history}
+          onClose={() => setModal(null)}
+          onRestore={(items, when) => {
+            eng.replaceAll(sanitize(items));
+            setToast(`Restored the version from ${when}. Ctrl+Z goes back.`);
+          }}
+        />
+      )}
+      {modal === "details" && eng && <DetailsModal eng={eng} name={title} info={info} onClose={() => setModal(null)} />}
+      {modal === "catchup" && eng && catchUp && (
+        <CatchUpPanel
+          eng={eng}
+          data={catchUp}
+          onClose={() => {
+            setModal(null);
+            setCatchUp(null);
+          }}
+        />
+      )}
+      {modal === "a11y" && eng && <A11yPanel eng={eng} onClose={() => setModal(null)} />}
+      {playing && <VideoPlayer it={playing} onClose={() => setPlaying(null)} />}
       {cmdOpen && <CommandPalette commands={commands} onClose={() => setCmdOpen(false)} />}
-      {presenting && eng && <Presenter eng={eng} onClose={() => setPresenting(false)} />}
+      {presenting && eng && <Presenter eng={eng} jumpTo={presentJump} onClose={() => (setPresenting(false), setPresentJump(null))} />}
       {aiOpen && ai && !readonly && <AiPanel eng={eng} ui={ui} bridge={ai} onClose={() => setAiOpen(false)} />}
       <input ref={imgInput} type="file" accept="image/*" multiple hidden onChange={(e) => (addImages([...(e.target.files ?? [])]), (e.target.value = ""))} />
       <input ref={rtbInput} type="file" accept=".rtb" hidden onChange={(e) => (e.target.files?.[0] && runRtb(e.target.files[0]), (e.target.value = ""))} />
@@ -508,6 +633,12 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
               <span className="sep" />
             </>
           )}
+          <div className="cp">
+            <button className="tb" aria-expanded={linkOpen} onClick={() => setLinkOpen(!linkOpen)} title="Link to a frame or web page">
+              Link
+            </button>
+            {linkOpen && eng && <LinkPopover eng={eng} current={eng.selected()[0]?.link} onClose={() => setLinkOpen(false)} />}
+          </div>
           {ui?.canGroup && (
             <button className="tb" title="Group (Ctrl+G)" onClick={() => eng?.group()}>
               Group

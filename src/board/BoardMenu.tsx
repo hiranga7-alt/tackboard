@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardEngine, UIState } from "./engine";
 import { Icon } from "./icons";
-import type { BoardMeta } from "./types";
+import type { BoardMeta, BoardStatus } from "./types";
+import { STATUS } from "./Panels";
 
-export type Prefs = { wheel: "auto" | "zoom" | "pan"; snap: boolean; gridSnap: boolean; singleKeys: boolean; reduceMotion: boolean };
-export const DEFAULT_PREFS: Prefs = { wheel: "auto", snap: true, gridSnap: false, singleKeys: true, reduceMotion: false };
+export type Prefs = { wheel: "auto" | "zoom" | "pan"; snap: boolean; gridSnap: boolean; singleKeys: boolean; reduceMotion: boolean; precise: boolean; colorNames: boolean };
+export const DEFAULT_PREFS: Prefs = { wheel: "auto", snap: true, gridSnap: false, singleKeys: true, reduceMotion: false, precise: false, colorNames: false };
 const PREFS_KEY = "tackboard.prefs";
 export function loadPrefs(): Prefs {
   try {
@@ -45,6 +46,10 @@ type Props = {
   onNewBoard?: () => void;
   onDuplicate?: () => void;
   onDelete?: () => void;
+  onDetails: () => void;
+  onHistory?: () => void;
+  onCatchUp: () => void;
+  onChecker: () => void;
 };
 
 /** The ⋮ menu next to the board name: Board, Edit, View, Preferences, Accessibility. */
@@ -118,6 +123,23 @@ export function BoardMenu(p: Props) {
                 <>
                   {p.onNewBoard && <Item label="New board" onClick={done(p.onNewBoard)} />}
                   {p.onDuplicate && <Item label="Duplicate board" onClick={done(p.onDuplicate)} />}
+                  <Item label="Catch up" onClick={done(p.onCatchUp)} />
+                  {p.onHistory && <Item label="Version history" onClick={done(p.onHistory)} />}
+                  <Item label="Details" onClick={done(p.onDetails)} />
+                  {!p.readonly && (
+                    <>
+                      <p className="m-h">Status</p>
+                      {([undefined, "progress", "review", "approved", "archived"] as (BoardStatus | undefined)[]).map((st) => (
+                        <button key={st ?? "none"} className="m-item" role="menuitemradio" aria-checked={p.meta.status === st} onClick={() => p.eng?.setMeta({ status: st })}>
+                          <span>
+                            {st && <i className="dot" style={{ background: STATUS[st].color }} />}
+                            {st ? STATUS[st].label : "No status"}
+                          </span>
+                          {p.meta.status === st && <span aria-hidden>✓</span>}
+                        </button>
+                      ))}
+                    </>
+                  )}
                   <p className="m-h">Export</p>
                   <Item label="PNG image" onClick={done(() => p.onExport("png"))} />
                   <Item label="JPG image" onClick={done(() => p.onExport("jpg"))} />
@@ -202,6 +224,9 @@ export function BoardMenu(p: Props) {
                 <>
                   <Toggle label="Single-character shortcuts" on={p.prefs.singleKeys} set={(v) => pref("singleKeys", v)} hint="V, N, T, S… pick tools. Turn off if they clash with a screen reader." />
                   <Toggle label="Reduce motion" on={p.prefs.reduceMotion} set={(v) => pref("reduceMotion", v)} />
+                  <Toggle label="Precise selection" on={p.prefs.precise} set={(v) => pref("precise", v)} hint="Select shapes only by their actual outline, with a smaller hit area" />
+                  <Toggle label="Differentiate without colour" on={p.prefs.colorNames} set={(v) => pref("colorNames", v)} hint="Show the colour's name on stickies and shapes" />
+                  <Item label="Accessibility checker" onClick={done(p.onChecker)} />
                   <Item label="Laser pointer" k="G" onClick={done(() => p.eng?.setTool("laser"))} />
                 </>
               )}

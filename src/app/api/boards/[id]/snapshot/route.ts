@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { currentUser } from "@/auth";
 import { canEdit, getAccess } from "@/lib/access";
 import { db } from "@/lib/db";
-import { boards } from "@/lib/schema";
+import { boardVersions, boards } from "@/lib/schema";
+import { randomId } from "@/lib/id";
 
 const MAX_BYTES = 5_000_000;
 
@@ -25,5 +26,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (!Array.isArray(items)) return new Response("items must be an array", { status: 400 });
 
   await db().update(boards).set({ snapshot: items, updatedAt: new Date() }).where(eq(boards.id, id));
+  // keep an automatic version at most every 10 minutes
+  const [last] = await db().select({ createdAt: boardVersions.createdAt }).from(boardVersions).where(eq(boardVersions.boardId, id)).orderBy(desc(boardVersions.createdAt)).limit(1);
+  if (items.length && (!last || Date.now() - last.createdAt.getTime() > 10 * 60_000)) {
+    await db().insert(boardVersions).values({ id: randomId(14), boardId: id, items, count: items.length });
+  }
   return new Response(null, { status: 204 });
 }

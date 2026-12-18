@@ -105,9 +105,14 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
 }
 
 /** Presentation mode: each frame becomes a slide. */
-export function Presenter({ eng, onClose }: { eng: BoardEngine; onClose: () => void }) {
+export function Presenter({ eng, onClose, jumpTo }: { eng: BoardEngine; onClose: () => void; jumpTo?: string | null }) {
   const frames = useMemo(() => eng.frames(), [eng]);
   const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!jumpTo) return;
+    const k = frames.findIndex((f) => f.id === jumpTo);
+    if (k >= 0) setI(k);
+  }, [jumpTo, frames]);
   useEffect(() => {
     const f = frames[i];
     if (f) {

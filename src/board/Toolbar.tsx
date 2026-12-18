@@ -40,9 +40,10 @@ type ToolbarProps = {
   onAi?: () => void;
   onPresent: () => void;
   onInserted?: (name: string) => void;
+  onTalktrack?: () => void;
 };
 
-export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, onPresent, onInserted }: ToolbarProps) {
+export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, onPresent, onInserted, onTalktrack }: ToolbarProps) {
   const [sub, setSub] = useState<string | null>(null);
   const [fly, setFly] = useState<Fly>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
@@ -353,6 +354,11 @@ export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, o
                 <button onClick={() => (setFly(null), onPresent())}>
                   <Icon name="presentation" /> <span>Present frames</span>
                 </button>
+                {onTalktrack && (
+                  <button onClick={() => (setFly(null), onTalktrack())}>
+                    <Icon name="talktrack" /> <span>Record a Talktrack</span>
+                  </button>
+                )}
                 <button onClick={opt(() => eng!.setOpts({ shape: "diamond" }), "shape")}>
                   <Icon name="s-diamond" /> <span>Decision (flowchart)</span>
                 </button>

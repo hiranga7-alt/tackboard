@@ -28,7 +28,8 @@ const DATA = process.env.TACKBOARD_DATA || defaultDataDir();
 const BOARDS = path.join(DATA, "boards");
 const IMAGES = path.join(DATA, "images");
 const TRASH = path.join(DATA, "trash");
-for (const d of [BOARDS, IMAGES, TRASH]) fss.mkdirSync(d, { recursive: true });
+const VERSIONS = path.join(DATA, "versions");
+for (const d of [BOARDS, IMAGES, TRASH, VERSIONS]) fss.mkdirSync(d, { recursive: true });
 
 function log(...a: unknown[]) {
   const line = `[${new Date().toISOString()}] ${a.map(String).join(" ")}`;
@@ -40,7 +41,7 @@ function log(...a: unknown[]) {
 
 /* ---------------- storage ---------------- */
 
-type Board = { id: string; name: string; createdAt: string; updatedAt: string; items: unknown[]; meta?: Record<string, unknown> };
+type Board = { id: string; name: string; createdAt: string; updatedAt: string; items: unknown[]; meta?: Record<string, unknown>; starred?: boolean; space?: string };
 const ID = /^[A-Za-z0-9_-]{4,40}$/;
 const newId = (n = 12) => randomBytes(n).toString("base64url").slice(0, n);
 const boardFile = (id: string) => path.join(BOARDS, `${id}.json`);
@@ -66,12 +67,12 @@ async function listBoards() {
     const b = await readBoard(f.slice(0, -5));
     if (!b) continue;
     const items = Array.isArray(b.items) ? (b.items as { type?: string; color?: string }[]) : [];
-    out.push({ id: b.id, name: b.name, updatedAt: b.updatedAt, count: items.length, colors: items.filter((i) => i.type === "sticky").slice(0, 12).map((i) => i.color) });
+    out.push({ id: b.id, name: b.name, updatedAt: b.updatedAt, count: items.length, colors: items.filter((i) => i.type === "sticky").slice(0, 12).map((i) => i.color), starred: !!b.starred, space: b.space ?? "", status: (b.meta as { status?: string } | undefined)?.status ?? "" });
   }
   return out.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
 }
 
-const IMG_EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
+const IMG_EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg", "video/webm": "webm", "video/mp4": "mp4" };
 const EXT_TYPE: Record<string, string> = Object.fromEntries(Object.entries(IMG_EXT).map(([t, e]) => [e, t]));
 async function saveImage(buf: ArrayBuffer | Buffer, type: string) {
   const ext = IMG_EXT[type];
@@ -96,6 +97,47 @@ async function writeConfig(c: Config) {
   await fs.writeFile(CONFIG, JSON.stringify(c, null, 2), { mode: 0o600 });
 }
 const keyFor = (c: Config, p: Provider) => (p === "claude" ? c.claudeKey : c.openaiKey);
+
+/* ---------------- version history ---------------- */
+
+const VERSION_EVERY = 10 * 60_000;
+const vdir = (id: string) => path.join(VERSIONS, id);
+async function listVersions(id: string) {
+  const dir = vdir(id);
+  const files = (await fs.readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).sort().reverse();
+  const out = [];
+  for (const f of files) {
+    try {
+      const v = JSON.parse(await fs.readFile(path.join(dir, f), "utf8"));
+      out.push({ id: f.slice(0, -5), at: v.at, count: v.count, name: v.name || undefined });
+    } catch {}
+  }
+  return out;
+}
+async function saveVersion(b: Board, name?: string) {
+  const dir = vdir(b.id);
+  await fs.mkdir(dir, { recursive: true });
+  const at = Date.now();
+  await fs.writeFile(path.join(dir, `${at}.json`), JSON.stringify({ at, name: name ?? "", count: b.items.length, items: b.items }));
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".json")).sort();
+  // keep the 100 newest automatic versions; named ones are kept
+  let extra = files.length - 100;
+  for (const f of files) {
+    if (extra <= 0) break;
+    try {
+      const v = JSON.parse(await fs.readFile(path.join(dir, f), "utf8"));
+      if (!v.name) {
+        await fs.rm(path.join(dir, f));
+        extra--;
+      }
+    } catch {}
+  }
+}
+async function maybeAutoVersion(b: Board) {
+  const files = (await fs.readdir(vdir(b.id)).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).sort();
+  const last = files.length ? +files[files.length - 1].slice(0, -5) : 0;
+  if (Date.now() - last > VERSION_EVERY && b.items.length) await saveVersion(b);
+}
 
 /* ---------------- http helpers ---------------- */
 
@@ -148,6 +190,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = new URL(req.url || "/", `http://${host}`);
   const p = url.pathname;
   const m = p.match(/^\/api\/boards\/([^/]+)$/);
+  const mv = p.match(/^\/api\/boards\/([^/]+)\/versions(?:\/(\d+))?$/);
 
   try {
     if (p === "/api/ping") return send(res, 200, { app: "tackboard", version: VERSION, data: DATA });
@@ -161,6 +204,24 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       await writeBoard(b);
       return send(res, 201, { id: b.id });
     }
+    if (mv) {
+      const b = await readBoard(mv[1]);
+      if (!b) return send(res, 404, "Board not found");
+      if (req.method === "GET" && !mv[2]) return send(res, 200, await listVersions(b.id));
+      if (req.method === "GET" && mv[2]) {
+        try {
+          const v = JSON.parse(await fs.readFile(path.join(vdir(b.id), `${mv[2]}.json`), "utf8"));
+          return send(res, 200, { items: v.items });
+        } catch {
+          return send(res, 404, "Version not found");
+        }
+      }
+      if (req.method === "POST") {
+        const body = await readJson(req, 10_000);
+        await saveVersion(b, String(body.name || "Saved version").slice(0, 120));
+        return send(res, 201, { ok: true });
+      }
+    }
     if (m) {
       const b = await readBoard(m[1]);
       if (!b) return send(res, 404, "Board not found");
@@ -170,7 +231,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         if (typeof body.name === "string") b.name = body.name.trim().slice(0, 120) || "Untitled board";
         if (Array.isArray(body.items)) b.items = body.items;
         if (body.meta && typeof body.meta === "object" && !Array.isArray(body.meta)) b.meta = body.meta;
-        b.updatedAt = new Date().toISOString();
+        if (typeof body.starred === "boolean") b.starred = body.starred;
+        if (typeof body.space === "string") b.space = body.space.trim().slice(0, 60) || undefined;
+        if (Array.isArray(body.items)) await maybeAutoVersion(b).catch(() => {});
+        if (body.items || body.name || body.meta) b.updatedAt = new Date().toISOString();
         await writeBoard(b);
         return send(res, 200, { ok: true, updatedAt: b.updatedAt });
       }
@@ -182,8 +246,8 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 
     if (p === "/api/upload" && req.method === "POST") {
       const type = (req.headers["content-type"] || "").split(";")[0];
-      if (!IMG_EXT[type]) return send(res, 415, "Only PNG, JPG, WebP, GIF or SVG images");
-      const src = await saveImage(await readBody(req, 25_000_000), type);
+      if (!IMG_EXT[type]) return send(res, 415, "Only images (PNG, JPG, WebP, GIF, SVG) or videos (WebM, MP4)");
+      const src = await saveImage(await readBody(req, type.startsWith("video/") ? 2_000_000_000 : 25_000_000), type);
       return send(res, 200, { url: src });
     }
     if (p.startsWith("/images/") && req.method === "GET") {
@@ -191,8 +255,19 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       const type = EXT_TYPE[name.split(".").pop() || ""];
       if (!type) return send(res, 404, "Not found");
       try {
-        const buf = await fs.readFile(path.join(IMAGES, name));
-        res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
+        const file = path.join(IMAGES, name);
+        const range = req.headers.range?.match(/bytes=(\d*)-(\d*)/);
+        if (range && type.startsWith("video/")) {
+          // let the video player seek
+          const size = (await fs.stat(file)).size;
+          const start = range[1] ? +range[1] : 0,
+            end = Math.min(size - 1, range[2] ? +range[2] : start + 4_000_000);
+          res.writeHead(206, { "Content-Type": type, "Content-Range": `bytes ${start}-${end}/${size}`, "Accept-Ranges": "bytes", "Content-Length": end - start + 1 });
+          return void fss.createReadStream(file, { start, end }).pipe(res);
+        }
+        const buf = await fs.readFile(file);
+        res.writeHead(200, {
+          "Accept-Ranges": "bytes", "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
         return res.end(buf);
       } catch {
         return send(res, 404, "Not found");

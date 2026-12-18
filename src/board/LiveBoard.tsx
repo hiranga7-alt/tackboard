@@ -12,6 +12,7 @@ import { ShareDialog } from "./ShareDialog";
 import { LiveStore } from "./store";
 import { serverUploader } from "./images";
 import type { AiBridge } from "./AiPanel";
+import type { HistoryBridge } from "./Panels";
 import type { Item, OtherUser, Pt } from "./types";
 
 type Presence = { cursor: Pt | null; sel: string[]; laser?: Pt[] | null };
@@ -22,14 +23,18 @@ const getClient = () => (client ??= createClient({ authEndpoint: "/api/liveblock
 
 type Props = {
   boardId: string;
+  meId: string;
+  info?: { owner?: string; created?: string; updated?: string };
   name: string;
   role: "owner" | "editor" | "viewer";
   snapshot: Item[];
   me: string;
 };
 
-export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Props) {
+export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId, info }: Props) {
   const [store, setStore] = useState<LiveStore | null>(null);
+  const storeRef = useRef<LiveStore | null>(null);
+  storeRef.current = store;
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("connecting");
   const [people, setPeople] = useState<OtherUser[]>([]);
@@ -40,6 +45,25 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
   const readonly = role === "viewer";
   const router = useRouter();
   const uploader = useMemo(() => serverUploader(boardId), [boardId]);
+  const history = useMemo<HistoryBridge>(
+    () => ({
+      list: async () => {
+        const r = await fetch(`/api/boards/${boardId}/versions`);
+        if (!r.ok) throw new Error((await r.text()) || "Couldn't load versions");
+        return r.json();
+      },
+      get: async (v) => {
+        const r = await fetch(`/api/boards/${boardId}/versions/${v}`);
+        if (!r.ok) throw new Error((await r.text()) || "Couldn't load that version");
+        return (await r.json()).items;
+      },
+      save: async (name) => {
+        const r = await fetch(`/api/boards/${boardId}/versions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, items: storeRef.current?.list() }) });
+        if (!r.ok) throw new Error((await r.text()) || "Couldn't save the version");
+      },
+    }),
+    [boardId],
+  );
   const ai = useMemo<AiBridge>(
     () => ({
       status: () => fetch("/api/ai").then((r) => r.json()),
@@ -173,6 +197,25 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
         onEngine={onEngine}
         uploader={uploader}
         me={me}
+        meId={meId}
+        boardKey={boardId}
+        history={history}
+        info={info}
+        mediaUploader={
+          readonly
+            ? undefined
+            : async (blob, onProgress) => {
+                const { upload } = await import("@vercel/blob/client");
+                const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+                const r = await upload(`boards/${boardId}/talktrack.${ext}`, blob, {
+                  access: "public",
+                  handleUploadUrl: "/api/upload/video",
+                  clientPayload: boardId,
+                  onUploadProgress: (p) => onProgress?.(Math.round(p.percentage)),
+                });
+                return r.url;
+              }
+        }
         ai={ai}
         onNewBoard={() => void createBoard()}
         onDuplicateBoard={async () => {

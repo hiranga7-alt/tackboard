@@ -48,7 +48,17 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
     snapshot = sanitize(board.snapshot ?? []);
   } catch {}
 
-  return <LiveBoard boardId={board.id} name={board.name} role={role} snapshot={snapshot} me={user.name} />;
+  return (
+    <LiveBoard
+      boardId={board.id}
+      name={board.name}
+      role={role}
+      snapshot={snapshot}
+      me={user.name}
+      meId={user.id}
+      info={{ owner: role === "owner" ? `${user.name} (you)` : undefined, created: board.createdAt.toISOString(), updated: board.updatedAt.toISOString() }}
+    />
+  );
 }
 
 export async function generateMetadata() {

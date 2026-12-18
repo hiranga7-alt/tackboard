@@ -2,6 +2,7 @@ import { bbox, cellBox, tableCell, midpoint, rotPt, center, drawCommentCard, dra
 import type { Store } from "./store";
 import type { BoardMeta, Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
 import { LIGHT_THEME } from "./types";
+import { colorName } from "./a11y";
 
 export interface UIState {
   tool: Tool;
@@ -74,7 +75,15 @@ export class BoardEngine {
   /** Name shown on comments this user adds. */
   me = "You";
   /** Per-person preferences (saved by the UI). */
-  prefs = { wheel: "auto" as "auto" | "zoom" | "pan", snap: true, gridSnap: false, singleKeys: true };
+  prefs = { wheel: "auto" as "auto" | "zoom" | "pan", snap: true, gridSnap: false, singleKeys: true, precise: false, colorNames: false };
+  /** Stable id of this person, for votes. */
+  meId = "me";
+  /** While presenting, a click on a linked item follows the link. */
+  linkMode = false;
+  /** Called to play a video item. */
+  onPlay?: (it: Item) => void;
+  /** Called to follow an item's link ("#frameId" or a web address). */
+  onLink?: (link: string) => void;
   /** Cell being worked on in a table: set by clicking a cell. */
   cell: { id: string; r: number; c: number } | null = null;
   private editingCell: [number, number] | null = null;
@@ -291,6 +300,57 @@ export class BoardEngine {
         ctx.stroke();
       }
     }
+    // votes, links and (optionally) colour names
+    const vote = this.store.getMeta().vote;
+    const counts = vote ? this.voteCounts() : null;
+    const mine = new Set(vote?.votes[this.meId] ?? []);
+    const named = this.prefs.colorNames;
+    if (counts?.size || named || this.store.list().some((i) => i.link)) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const it of this.store.list()) {
+        if (!intersects(bbox(it, this.get), vis)) continue;
+        if (it.link && it.type !== "line") {
+          const x = it.x + it.w - 14 * px,
+            y = it.y + 14 * px;
+          ctx.fillStyle = t.acc;
+          ctx.beginPath();
+          ctx.arc(x, y, 9 * px, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.6 * px;
+          ctx.beginPath();
+          ctx.moveTo(x - 3.5 * px, y + 3.5 * px);
+          ctx.lineTo(x + 3.5 * px, y - 3.5 * px);
+          ctx.moveTo(x - 1 * px, y - 3.5 * px);
+          ctx.lineTo(x + 3.5 * px, y - 3.5 * px);
+          ctx.lineTo(x + 3.5 * px, y + 1 * px);
+          ctx.stroke();
+        }
+        const n = counts?.get(it.id);
+        if (n || (vote?.active && it.type !== "frame" && it.type !== "line" && mine.has(it.id))) {
+          const x = it.x + it.w,
+            y = it.y;
+          ctx.fillStyle = mine.has(it.id) ? t.acc : "#e5484d";
+          ctx.beginPath();
+          ctx.arc(x, y, 13 * px, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.font = `700 ${13 * px}px ${t.font}`;
+          ctx.fillText(String(n ?? 0), x, y + 0.5 * px);
+        }
+        if (named && it.color && it.color !== "none" && it.color !== "ink" && ["sticky", "shape", "rect", "ellipse", "frame", "mind"].includes(it.type)) {
+          const label = colorName(it.color);
+          ctx.font = `600 ${10 * px}px ${t.font}`;
+          const w = ctx.measureText(label).width + 8 * px;
+          ctx.fillStyle = "rgba(0,0,0,.7)";
+          ctx.fillRect(it.x + it.w - w - 2 * px, it.y + it.h - 16 * px, w, 14 * px);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(label, it.x + it.w - w / 2 - 2 * px, it.y + it.h - 9 * px);
+        }
+      }
+    }
+
     // text card for a selected comment
     if (one?.type === "comment" && this.editing !== one.id) drawCommentCard(ctx, one, t);
     // the table cell you're on
@@ -633,6 +693,16 @@ export class BoardEngine {
     this.setTool("select");
     return it;
   }
+  /** Adds a recorded video card at the centre of the view. */
+  addVideo(media: string, poster: string, w: number, h: number, dur: number, title: string) {
+    if (this.readonly) return;
+    const s = Math.min(1, 480 / Math.max(w, h));
+    const c = this.viewCenter();
+    const it: Item = { id: uid(), type: "video", z: this.zRange().max + 1, x: r2(c.x - (w * s) / 2), y: r2(c.y - (h * s) / 2), w: r2(w * s), h: r2(h * s), color: "none", media, src: poster, dur, text: title };
+    this.store.set([it]);
+    this.sel = new Set([it.id]);
+    this.setTool("select");
+  }
   /** Adds a shape of a given kind at the centre of the view. */
   addShape(kind: Item["shape"], at?: Pt) {
     if (this.readonly) return;
@@ -771,6 +841,27 @@ export class BoardEngine {
   rotate(by: number) {
     this.updateSelected((i) => (i.type === "line" ? null : { rot: ((((i.rot ?? 0) + by) % 360) + 360) % 360 || undefined }));
   }
+  /** Toggles my vote on an item in the running voting session. */
+  castVote(id: string) {
+    const meta = this.store.getMeta();
+    const v = meta.vote;
+    if (!v?.active) return;
+    const mine = v.votes[this.meId] ?? [];
+    let next: string[];
+    if (mine.includes(id)) next = mine.filter((x) => x !== id);
+    else if (mine.length < v.per) next = [...mine, id];
+    else return;
+    this.store.setMeta({ vote: { ...v, votes: { ...v.votes, [this.meId]: next } } });
+    this.redraw();
+  }
+  /** Vote totals per item. */
+  voteCounts(): Map<string, number> {
+    const m = new Map<string, number>();
+    const v = this.store.getMeta().vote;
+    if (!v) return m;
+    for (const ids of Object.values(v.votes)) for (const id of ids) m.set(id, (m.get(id) ?? 0) + 1);
+    return m;
+  }
   selectAll() {
     this.sel = new Set(this.store.list().map((i) => i.id));
     this.redraw();
@@ -831,6 +922,8 @@ export class BoardEngine {
         dy = opts.at.y - u.y;
       }
     }
+    // links between copied items point at the copies
+    for (const c of out) if (c.link?.startsWith("#") && map[c.link.slice(1)]) c.link = `#${map[c.link.slice(1)]}`;
     let { max } = this.zRange();
     const re = (e: Item["from"]) => (e && "id" in e ? { ...e, id: map[e.id] ?? e.id } : e ? { x: e.x + dx, y: e.y + dy } : e);
     for (const c of out.sort((a, b) => a.z - b.z)) {
@@ -1095,7 +1188,11 @@ export class BoardEngine {
           return;
         }
       }
-      const hit = hitTest(list, p, this.get, this.view.z);
+      const hit = hitTest(list, p, this.get, this.view.z, undefined, this.prefs.precise);
+      if (hit?.link && (this.linkMode || e.ctrlKey || e.metaKey)) return this.onLink?.(hit.link);
+      if (this.linkMode) return;
+      const vote = this.store.getMeta().vote;
+      if (vote?.active && hit && hit.type !== "frame" && hit.type !== "line") return this.castVote(hit.id);
       if (hit?.type === "table") {
         const cell = tableCell(hit, p);
         if (cell) this.cell = { id: hit.id, r: cell[0], c: cell[1] };
@@ -1377,11 +1474,12 @@ export class BoardEngine {
 
   private dbl(e: MouseEvent) {
     const p = this.pt(e);
-    const hit = hitTest(this.store.list(), p, this.get, this.view.z);
+    const hit = hitTest(this.store.list(), p, this.get, this.view.z, undefined, this.prefs.precise);
     if (hit?.type === "table") {
       const c = tableCell(hit, p);
       if (c) return this.editCell(hit, c[0], c[1]);
     }
+    if (hit?.type === "video") return this.onPlay?.(hit);
     if (hit) return this.edit(hit);
     if (this.tool === "select" && !this.readonly) {
       const { max, min } = this.zRange();

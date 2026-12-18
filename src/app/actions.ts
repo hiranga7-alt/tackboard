@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { currentUser, signIn, signOut } from "@/auth";
 import { canEdit, getAccess } from "@/lib/access";
 import { db } from "@/lib/db";
-import { boardMembers, boards, type LinkRole, type MemberRole } from "@/lib/schema";
+import { boardMembers, boardStars, boards, type LinkRole, type MemberRole } from "@/lib/schema";
 import { randomId } from "@/lib/id";
 
 async function requireUser() {
@@ -62,6 +62,23 @@ export async function renameBoard(id: string, name: string) {
 export async function deleteBoard(id: string) {
   await requireOwner(id);
   await db().delete(boards).where(eq(boards.id, id));
+  revalidatePath("/boards");
+}
+
+export async function toggleStar(id: string) {
+  const u = await requireUser();
+  const { role } = await getAccess(id, u);
+  if (!role) throw new Error("No access");
+  const [had] = await db().select().from(boardStars).where(and(eq(boardStars.userId, u.id), eq(boardStars.boardId, id)));
+  if (had) await db().delete(boardStars).where(and(eq(boardStars.userId, u.id), eq(boardStars.boardId, id)));
+  else await db().insert(boardStars).values({ userId: u.id, boardId: id });
+  revalidatePath("/boards");
+}
+
+export async function setSpace(id: string, form: FormData) {
+  await requireOwner(id);
+  const space = String(form.get("space") ?? "").trim().slice(0, 60) || null;
+  await db().update(boards).set({ space }).where(eq(boards.id, id));
   revalidatePath("/boards");
 }
 

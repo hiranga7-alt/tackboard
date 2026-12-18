@@ -208,6 +208,27 @@ export const FORMATS: FormatGroup[] = [
     ],
     action: "present",
   },
+  {
+    id: "prototype",
+    name: "Prototype",
+    icon: "s-round",
+    build: () => {
+      // three phone screens with buttons linked to the next screen; present (Shift+P) and click to try it
+      const names = ["Welcome", "Sign up", "Done"];
+      const frames = names.map((t, i) => frame(i * 470, 0, 390, 760, t));
+      const out: Item[] = [...frames];
+      names.forEach((t, i) => {
+        const x = i * 470;
+        out.push(text(x + 30, 60, 330, t, 32));
+        out.push(text(x + 30, 120, 330, ["Plan your week in minutes.", "Create your account to continue.", "You're all set!"][i], 17, "#6b6b70"));
+        if (i === 1) out.push(card(x + 30, 200, "Email", "#f4f4f0", 330, 54), card(x + 30, 270, "Password", "#f4f4f0", 330, 54));
+        const btn: Item = { ...card(x + 30, 640, i < 2 ? "Continue" : "Start again", "#2f5bff", 330, 60), tc: "#ffffff" };
+        btn.link = `#${frames[(i + 1) % 3].id}`;
+        out.push(btn);
+      });
+      return out;
+    },
+  },
   { id: "diagram", name: "Diagram with AI", icon: "sparkle", action: "ai" },
   { id: "mindmap", name: "Mind map", icon: "mind", action: "mind" },
 ];
