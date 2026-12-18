@@ -19,7 +19,12 @@ function clipTo(it: Item, p: Pt): Pt {
   return { x: c.x + dx * t, y: c.y + dy * t };
 }
 
-const endItem = (e: End | undefined, get: Getter) => (e && "id" in e ? get(e.id) : undefined);
+/** The box connectors attach to: an icon's box is extended to include its caption. */
+const endItem = (e: End | undefined, get: Getter) => {
+  const it = e && "id" in e ? get(e.id) : undefined;
+  if (it?.type === "icon" && it.text) return { ...it, h: it.h + 8 + Math.min(3, Math.ceil(it.text.length / 18)) * (it.fs || 14) * 1.25 };
+  return it;
+};
 const endPt = (e: End | undefined): Pt => (e && "x" in e ? e : { x: 0, y: 0 });
 
 /** Straight-line start and end points, clipped to the edges of the items they join. */
@@ -253,6 +258,10 @@ export function textBox(it: Item): Box {
     pentagon: [0.12, 0.2, 0.12, 0],
     arrow: [0, 0.25, 0.3, 0.25],
     cross: [0.3, 0.3, 0.3, 0.3],
+    octagon: [0.08, 0.08, 0.08, 0.08],
+    cloud: [0.15, 0.3, 0.12, 0.12],
+    document: [0, 0, 0, 0.12],
+    chevron: [0.22, 0, 0.2, 0],
   };
   const [l, t, r, b] = (k && ins[k]) || [0, 0, 0, 0];
   return { x: it.x + it.w * l, y: it.y + it.h * t, w: it.w * (1 - l - r), h: it.h * (1 - t - b) };
@@ -308,6 +317,27 @@ export function shapePath(ctx: CanvasRenderingContext2D | Path2D, kind: ShapeKin
       return poly([[0, 0.3], [0.6, 0.3], [0.6, 0], [1, 0.5], [0.6, 1], [0.6, 0.7], [0, 0.7]]);
     case "cross":
       return poly([[0.33, 0], [0.67, 0], [0.67, 0.33], [1, 0.33], [1, 0.67], [0.67, 0.67], [0.67, 1], [0.33, 1], [0.33, 0.67], [0, 0.67], [0, 0.33], [0.33, 0.33]]);
+    case "octagon":
+      return poly([[0.29, 0], [0.71, 0], [1, 0.29], [1, 0.71], [0.71, 1], [0.29, 1], [0, 0.71], [0, 0.29]]);
+    case "chevron":
+      return poly([[0, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0, 1], [0.25, 0.5]]);
+    case "document": {
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w, y + h * 0.85);
+      ctx.bezierCurveTo(x + w * 0.75, y + h * 0.7, x + w * 0.5, y + h * 1.05, x + w * 0.25, y + h * 0.92);
+      ctx.bezierCurveTo(x + w * 0.12, y + h * 0.86, x + w * 0.05, y + h * 0.85, x, y + h * 0.88);
+      return ctx.closePath();
+    }
+    case "cloud": {
+      const P = (px: number, py: number) => [x + px * w, y + py * h] as const;
+      ctx.moveTo(...P(0.25, 0.9));
+      ctx.bezierCurveTo(...P(0.02, 0.9), ...P(0.0, 0.6), ...P(0.18, 0.52));
+      ctx.bezierCurveTo(...P(0.12, 0.25), ...P(0.4, 0.12), ...P(0.52, 0.3));
+      ctx.bezierCurveTo(...P(0.62, 0.05), ...P(0.92, 0.12), ...P(0.85, 0.42));
+      ctx.bezierCurveTo(...P(1.02, 0.48), ...P(1.02, 0.9), ...P(0.78, 0.9));
+      return ctx.closePath();
+    }
     case "star": {
       const pts: number[][] = [];
       for (let i = 0; i < 10; i++) {
@@ -364,6 +394,116 @@ export function getImage(src: string) {
 /** Wait for all images in a list to load (used before exporting). */
 export async function loadImages(items: Item[]) {
   await Promise.all(items.filter((i) => i.type === "image" && i.src).map((i) => getImage(i.src!).decode().catch(() => {})));
+}
+
+/* ================= icons & tables ================= */
+
+const pathCache = new Map<string, Path2D>();
+function iconPath(d: string) {
+  let p = pathCache.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    if (pathCache.size > 3000) pathCache.clear();
+    pathCache.set(d, p);
+  }
+  return p;
+}
+
+/** An icon (24×24 stroke drawing) scaled into its box, with an optional caption underneath. */
+export function drawIcon(ctx: CanvasRenderingContext2D, it: Item, t: Theme, zoom: number, hideText: boolean) {
+  if (!it.d) return;
+  const s = Math.min(it.w, it.h) / 24;
+  ctx.save();
+  ctx.translate(it.x + (it.w - 24 * s) / 2, it.y + (it.h - 24 * s) / 2);
+  ctx.scale(s, s);
+  ctx.globalAlpha = it.op ?? 1;
+  ctx.strokeStyle = fillOf(it.color, t);
+  ctx.lineWidth = it.sw ?? 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(iconPath(it.d));
+  ctx.restore();
+  if (it.text && !hideText && (it.fs || 14) * zoom >= 3.5) {
+    const fs = it.fs || 14;
+    const lines = wrap(ctx, it.text, Math.max(it.w * 1.8, 120), fs, t.font).slice(0, 3);
+    ctx.font = `${fs}px ${t.font}`;
+    ctx.fillStyle = t.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    lines.forEach((l, i) => ctx.fillText(l, it.x + it.w / 2, it.y + it.h + 6 + i * fs * 1.25));
+  }
+}
+
+/** Column x-positions of a table, from its relative widths. */
+export function tableCols(it: Item) {
+  const rows = it.rows ?? [[""]];
+  const n = Math.max(1, ...rows.map((r) => r.length));
+  const cw = (it.cw && it.cw.length === n ? it.cw : Array(n).fill(1)).map((v) => (v > 0 ? v : 1));
+  const total = cw.reduce((a, b) => a + b, 0);
+  const xs = [it.x];
+  for (const v of cw) xs.push(xs[xs.length - 1] + (v / total) * it.w);
+  return xs;
+}
+/** Which cell a world point falls in, or null. */
+export function tableCell(it: Item, p: Pt): [number, number] | null {
+  const rows = it.rows ?? [];
+  if (!rows.length || p.x < it.x || p.y < it.y || p.x > it.x + it.w || p.y > it.y + it.h) return null;
+  const rh = it.h / rows.length;
+  const r = Math.min(rows.length - 1, Math.floor((p.y - it.y) / rh));
+  const xs = tableCols(it);
+  let c = 0;
+  while (c < xs.length - 2 && p.x > xs[c + 1]) c++;
+  return [r, c];
+}
+export function cellBox(it: Item, r: number, c: number): Box {
+  const xs = tableCols(it),
+    rh = it.h / Math.max(1, (it.rows ?? []).length);
+  return { x: xs[c], y: it.y + r * rh, w: xs[c + 1] - xs[c], h: rh };
+}
+
+export function drawTable(ctx: CanvasRenderingContext2D, it: Item, t: Theme, zoom: number, hideCell?: [number, number] | null) {
+  const rows = it.rows ?? [[""]];
+  const xs = tableCols(it),
+    rh = it.h / rows.length,
+    fs = it.fs || 14;
+  ctx.fillStyle = t.frame;
+  ctx.fillRect(it.x, it.y, it.w, it.h);
+  ctx.globalAlpha = it.op ?? 1;
+  ctx.fillStyle = fillOf(it.color || "#e9ecef", t);
+  ctx.fillRect(it.x, it.y, it.w, rh);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = t.line;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let r = 0; r <= rows.length; r++) {
+    ctx.moveTo(it.x, it.y + r * rh);
+    ctx.lineTo(it.x + it.w, it.y + r * rh);
+  }
+  for (const x of xs) {
+    ctx.moveTo(x, it.y);
+    ctx.lineTo(x, it.y + it.h);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = t.mute;
+  ctx.strokeRect(it.x, it.y, it.w, it.h);
+  if (fs * zoom < 3.5) return;
+  const lh = fs * 1.25,
+    pad = 8;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  rows.forEach((row, r) => {
+    ctx.font = `${r === 0 ? 600 : 400} ${fs}px ${t.font}`;
+    ctx.fillStyle = r === 0 ? textOn(it.color || "#e9ecef", t, it.op ?? 1) : t.ink;
+    row.forEach((cell, c) => {
+      if (!cell || (hideCell && hideCell[0] === r && hideCell[1] === c) || c >= xs.length - 1) return;
+      const w = xs[c + 1] - xs[c] - pad * 2;
+      const max = Math.max(1, Math.floor((rh - 6) / lh));
+      const lines = wrap(ctx, cell, Math.max(8, w), fs, t.font).slice(0, max);
+      ctx.font = `${r === 0 ? 600 : 400} ${fs}px ${t.font}`;
+      const y0 = it.y + r * rh + rh / 2 - ((lines.length - 1) * lh) / 2;
+      lines.forEach((l, i) => ctx.fillText(l, xs[c] + pad, y0 + i * lh));
+    });
+  });
 }
 
 /* ================= drawing ================= */
@@ -504,7 +644,7 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
  * Draws one item in world coordinates. `zoom` is used for level of detail:
  * text too small to read is skipped, which keeps zoomed-out boards fast.
  */
-export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: Theme, zoom: number, hideText = false) {
+export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: Theme, zoom: number, hideText = false, hideCell?: [number, number] | null) {
   const c = fillOf(it.color, t);
   const op = it.op ?? 1;
   const showText = !hideText && !!it.text && (it.fs || 16) * zoom >= 3.5;
@@ -616,6 +756,12 @@ export function drawItem(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t
     case "comment":
       drawComment(ctx, it, t);
       break;
+    case "icon":
+      drawIcon(ctx, it, t, zoom, hideText);
+      break;
+    case "table":
+      drawTable(ctx, it, t, zoom, hideCell);
+      break;
   }
 }
 
@@ -659,6 +805,17 @@ export function sanitize(list: unknown): Item[] {
       if (type === "shape") o.shape = SHAPES.includes(i.shape as ShapeKind) ? (i.shape as ShapeKind) : "rect";
       if (type === "image" && typeof i.src === "string" && /^(https:|data:image\/)/.test(i.src)) o.src = i.src;
       if (type === "comment" && typeof i.author === "string") o.author = i.author.slice(0, 80);
+      if (type === "icon") {
+        o.d = typeof i.d === "string" ? i.d.slice(0, 8000) : "";
+        if (typeof i.icon === "string") o.icon = i.icon.slice(0, 60);
+      }
+      if (type === "table") {
+        const rows = (Array.isArray(i.rows) ? i.rows : [[""]]).slice(0, 200).map((r: unknown) => (Array.isArray(r) ? r : []).slice(0, 40).map((c: unknown) => String(c ?? "").slice(0, 2000)));
+        const n = Math.max(1, ...rows.map((r: string[]) => r.length));
+        o.rows = rows.map((r: string[]) => [...r, ...Array(n - r.length).fill("")]);
+        o.cw = Array.isArray(i.cw) && i.cw.length === n ? i.cw.map((v: unknown) => Math.max(0.1, num(v, 1))) : Array(n).fill(1);
+        o.fs = Math.min(60, Math.max(8, num(i.fs, 14)));
+      }
       if (type === "path") {
         o.pts = (Array.isArray(i.pts) ? i.pts : []).slice(0, 20000).map((p: unknown) => {
           const a = p as number[];

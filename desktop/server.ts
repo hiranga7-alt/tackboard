@@ -40,7 +40,7 @@ function log(...a: unknown[]) {
 
 /* ---------------- storage ---------------- */
 
-type Board = { id: string; name: string; createdAt: string; updatedAt: string; items: unknown[] };
+type Board = { id: string; name: string; createdAt: string; updatedAt: string; items: unknown[]; meta?: Record<string, unknown> };
 const ID = /^[A-Za-z0-9_-]{4,40}$/;
 const newId = (n = 12) => randomBytes(n).toString("base64url").slice(0, n);
 const boardFile = (id: string) => path.join(BOARDS, `${id}.json`);
@@ -157,6 +157,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       const body = await readJson(req);
       const now = new Date().toISOString();
       const b: Board = { id: newId(), name: String(body.name || "Untitled board").slice(0, 120), createdAt: now, updatedAt: now, items: Array.isArray(body.items) ? body.items : [] };
+      if (body.meta && typeof body.meta === "object") b.meta = body.meta;
       await writeBoard(b);
       return send(res, 201, { id: b.id });
     }
@@ -168,6 +169,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         const body = await readJson(req);
         if (typeof body.name === "string") b.name = body.name.trim().slice(0, 120) || "Untitled board";
         if (Array.isArray(body.items)) b.items = body.items;
+        if (body.meta && typeof body.meta === "object" && !Array.isArray(body.meta)) b.meta = body.meta;
         b.updatedAt = new Date().toISOString();
         await writeBoard(b);
         return send(res, 200, { ok: true, updatedAt: b.updatedAt });

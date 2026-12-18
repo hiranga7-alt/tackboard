@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardEngine, UIState } from "./engine";
 import { planToItems } from "./aiLayout";
+import { loadIcons } from "./ShapesPanel";
 
 export type Provider = "claude" | "openai";
 export type AiStatus = { providers: Provider[]; canConfigure: boolean; configured?: Partial<Record<Provider, boolean>>; models?: Partial<Record<Provider, string>> };
@@ -73,7 +74,8 @@ export function AiPanel({ eng, ui, bridge, onClose }: { eng: BoardEngine | null;
       const board = eng.describeForAI();
       const plan = await bridge.run({ provider, prompt, history, board });
       const existing = new Set(eng.store.list().map((i) => i.id));
-      const out = planToItems(plan, existing);
+      const icons = await loadIcons().catch(() => null);
+      const out = planToItems(plan, existing, (name) => (icons && name in icons.names ? icons.paths[icons.names[name]] : undefined));
       const r = eng.applyPlan(out.add, out.update, out.remove);
       const parts = [r.added && `added ${r.added}`, r.updated && `changed ${r.updated}`, r.removed && `removed ${r.removed}`].filter(Boolean);
       setMsgs((m) => [...m, { role: "assistant", text: out.reply, result: parts.length ? parts.join(", ") + " items" : "no changes", undoable: parts.length > 0 }]);

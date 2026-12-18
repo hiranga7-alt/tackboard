@@ -12,6 +12,11 @@ import { SHAPES, type Item, type ShapeKind } from "./types";
 import { ColorPicker } from "./ColorPicker";
 import { AiPanel, Sparkle, type AiBridge } from "./AiPanel";
 import { TemplateGallery } from "./TemplateGallery";
+import { ShapesPanel } from "./ShapesPanel";
+import { BoardMenu, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./BoardMenu";
+import { CommandPalette, FindBar, Presenter, type Command } from "./Overlays";
+import { TEMPLATES } from "./templates";
+import { FORMATS } from "./formats";
 
 const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
 import { Icon } from "./icons";
@@ -33,11 +38,14 @@ type Props = {
   me?: string;
   /** Connects the AI assistant to Claude / ChatGPT. */
   ai?: AiBridge;
+  onNewBoard?: () => void;
+  onDuplicateBoard?: () => void;
+  onDeleteBoard?: () => void;
 };
 
 type Modal = null | "help" | "file" | "miro" | "templates";
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai }: Props) {
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
@@ -51,6 +59,24 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [shapesOpen, setShapesOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
+  const [, bump] = useState(0);
+  const setPrefs = (p: Prefs) => {
+    setPrefsState(p);
+    savePrefs(p);
+  };
+  useEffect(() => setPrefsState(loadPrefs()), []);
+  useEffect(() => {
+    if (!eng) return;
+    eng.prefs = { wheel: prefs.wheel, snap: prefs.snap, gridSnap: prefs.gridSnap, singleKeys: prefs.singleKeys };
+    document.documentElement.classList.toggle("reduce-motion", prefs.reduceMotion);
+  }, [eng, prefs]);
+  // re-render when board settings (background, grid) change
+  useEffect(() => store.subscribe(() => bump((n) => n + 1)), [store]);
   const [title, setTitle] = useState(name);
   useEffect(() => setTitle(name), [name]);
 
@@ -68,8 +94,22 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
 
   useEffect(() => eng?.setReadonly(readonly), [eng, readonly]);
   useEffect(() => {
-    if (eng) eng.keysEnabled = !modal;
-  }, [eng, modal]);
+    if (eng) eng.keysEnabled = !modal && !cmdOpen && !presenting;
+  }, [eng, modal, cmdOpen, presenting]);
+  // board-level shortcuts: find, commands, present
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const m = e.ctrlKey || e.metaKey;
+      const typing = (e.target as HTMLElement).closest?.("input,textarea,select");
+      if (m && e.key.toLowerCase() === "f") return e.preventDefault(), setFindOpen(true);
+      if (m && e.key.toLowerCase() === "k") return e.preventDefault(), setCmdOpen((v) => !v);
+      if (!m && !typing && !modal && e.key === "P" && e.shiftKey) startPresent();
+      if (!m && !typing && !modal && e.key === "?") setModal("help");
+    };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eng, modal, presenting, prefs]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3500);
@@ -98,9 +138,21 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     if (!eng || readonly) return;
     const el = wrapRef.current!;
     const over = (e: DragEvent) => {
-      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+      if (e.dataTransfer?.types.includes("Files") || e.dataTransfer?.types.includes("application/x-tackboard")) e.preventDefault();
     };
     const drop = (e: DragEvent) => {
+      const lib = e.dataTransfer?.getData("application/x-tackboard");
+      if (lib) {
+        e.preventDefault();
+        const r = canvasRef.current!.getBoundingClientRect();
+        const at = { x: (e.clientX - r.left - eng.view.x) / eng.view.z, y: (e.clientY - r.top - eng.view.y) / eng.view.z };
+        try {
+          const d = JSON.parse(lib);
+          if (d.kind === "icon") eng.addIcon(d.name, d.d, at);
+          if (d.kind === "shape") eng.addShape(d.shape, at);
+        } catch {}
+        return;
+      }
       const files = [...(e.dataTransfer?.files ?? [])];
       if (!files.length) return;
       e.preventDefault();
@@ -181,6 +233,48 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     }
   };
 
+  function startPresent() {
+    if (!eng) return;
+    if (!eng.frames().length) return setToast("Add frames first: each frame becomes a slide (Formats → Slides).");
+    setPresenting(true);
+  }
+  const insert = (items: Item[], label: string) => {
+    eng?.insertCentered(items);
+    setToast(`Added ${label}. Ctrl+Z removes it.`);
+  };
+  const commands: Command[] = !eng
+    ? []
+    : [
+        ...(
+          [
+            ["select", "Select", "V"], ["hand", "Hand (pan)", "H"], ["sticky", "Sticky note", "N"], ["text", "Text", "T"], ["shape", "Shape", "S"], ["line", "Connection line", "C"],
+            ["pen", "Pen", "P"], ["highlighter", "Highlighter", "I"], ["eraser", "Eraser", "E"], ["comment", "Comment", "K"], ["frame", "Frame", "F"], ["mind", "Mind map", "M"], ["laser", "Laser pointer", "G"],
+          ] as const
+        ).map(([t, l, k]) => ({ id: `tool-${t}`, label: l, group: "Tools", k, run: () => eng.setTool(t) })),
+        ...FORMATS.flatMap((g) => (g.items ? g.items.map((f) => ({ id: `fmt-${f.id}`, label: f.name, group: `Insert · ${g.name}`, run: () => insert(f.build(), f.name) })) : g.build ? [{ id: `fmt-${g.id}`, label: g.name, group: "Insert", run: () => insert(g.build!(), g.name) }] : [])),
+        ...TEMPLATES.map((t) => ({ id: `tpl-${t.id}`, label: t.name, group: `Template · ${t.category}`, run: () => insert(t.build(), t.name) })),
+        { id: "shapes", label: "Shapes and icons library", group: "Insert", run: () => setShapesOpen(true) },
+        { id: "upload", label: "Upload image", group: "Insert", run: () => imgInput.current?.click() },
+        { id: "templates", label: "Browse templates", group: "Insert", run: () => setModal("templates") },
+        ...(ai ? [{ id: "ai", label: "AI assistant", group: "Create", run: () => setAiOpen(true) }] : []),
+        { id: "find", label: "Find on board", group: "Edit", k: "Ctrl F", run: () => setFindOpen(true) },
+        { id: "undo", label: "Undo", group: "Edit", k: "Ctrl Z", run: () => eng.undo() },
+        { id: "redo", label: "Redo", group: "Edit", k: "Ctrl ⇧ Z", run: () => eng.redo() },
+        { id: "selall", label: "Select all", group: "Edit", k: "Ctrl A", run: () => eng.selectAll() },
+        { id: "fit", label: "Fit board", group: "View", k: "⇧ 1", run: () => eng.fit() },
+        { id: "zoomsel", label: "Zoom to selection", group: "View", k: "⇧ 2", run: () => eng.zoomToSelection() },
+        { id: "present", label: "Present frames", group: "View", k: "⇧ P", run: startPresent },
+        { id: "grid-dots", label: "Grid: dots", group: "View", run: () => eng.setMeta({ grid: undefined }) },
+        { id: "grid-lines", label: "Grid: lines", group: "View", run: () => eng.setMeta({ grid: "lines" }) },
+        { id: "grid-none", label: "Grid: none", group: "View", run: () => eng.setMeta({ grid: "none" }) },
+        { id: "snap", label: `${prefs.snap ? "Turn off" : "Turn on"} smart guides`, group: "Preferences", run: () => setPrefs({ ...prefs, snap: !prefs.snap }) },
+        { id: "gridsnap", label: `${prefs.gridSnap ? "Turn off" : "Turn on"} snap to grid`, group: "Preferences", run: () => setPrefs({ ...prefs, gridSnap: !prefs.gridSnap }) },
+        ...(["png", "jpg", "pdf", "json"] as const).map((f) => ({ id: `exp-${f}`, label: `Export as ${f === "json" ? "board file (.json)" : f.toUpperCase()}`, group: "Board", run: () => doExport(f, false) })),
+        ...(onNewBoard ? [{ id: "new", label: "New board", group: "Board", run: onNewBoard }] : []),
+        ...(onDuplicateBoard ? [{ id: "dup", label: "Duplicate board", group: "Board", run: onDuplicateBoard }] : []),
+        { id: "help", label: "Keyboard shortcuts", group: "Help", k: "?", run: () => setModal("help") },
+      ];
+
   const showCtx = ui && ui.selCount > 0 && !ui.editing && !ui.busy && ui.tool === "select";
   const types = ui?.selTypes ?? [];
   const lineSel = types.includes("line");
@@ -188,7 +282,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const ln = ui?.selLine;
 
   return (
-    <div className="board-root">
+    <div className={"board-root" + (presenting ? " presenting" : "")}>
       <div ref={wrapRef} className="board">
         <canvas ref={canvasRef} className="board-canvas" />
         <textarea ref={edRef} className="board-ed" spellCheck={false} aria-label="Edit text" />
@@ -205,6 +299,22 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title !== name && onRename?.(title)}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          />
+          <BoardMenu
+            eng={eng}
+            ui={ui}
+            readonly={readonly}
+            meta={store.getMeta()}
+            prefs={prefs}
+            setPrefs={setPrefs}
+            onExport={(f) => doExport(f, false)}
+            onFind={() => setFindOpen(true)}
+            onCommands={() => setCmdOpen(true)}
+            onPresent={startPresent}
+            onHelp={() => setModal("help")}
+            onNewBoard={onNewBoard}
+            onDuplicate={onDuplicateBoard}
+            onDelete={readonly ? undefined : onDeleteBoard}
           />
           {readonly && <span className="badge">View only</span>}
         </div>
@@ -252,7 +362,37 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         </div>
       </header>
 
-      {!readonly && <Toolbar eng={eng} ui={ui} onUpload={() => imgInput.current?.click()} onTemplates={() => setModal("templates")} />}
+      {!readonly && (
+        <Toolbar
+          eng={eng}
+          ui={ui}
+          onUpload={() => imgInput.current?.click()}
+          onTemplates={() => setModal("templates")}
+          onShapesPanel={() => setShapesOpen(true)}
+          onAi={ai ? () => setAiOpen(true) : undefined}
+          onPresent={startPresent}
+          onInserted={(n) => setToast(`Added ${n}. Ctrl+Z removes it.`)}
+        />
+      )}
+      {readonly && (
+        <div className="rail">
+          <nav className="tools panel" aria-label="Tools">
+            <button className="tool" aria-pressed={ui?.tool === "select"} onClick={() => eng?.setTool("select")} title="Select (V)" aria-label="Select">
+              <Icon name="select" />
+            </button>
+            <button className="tool" aria-pressed={ui?.tool === "hand"} onClick={() => eng?.setTool("hand")} title="Hand (H)" aria-label="Hand">
+              <Icon name="hand" />
+            </button>
+            <button className="tool" aria-pressed={ui?.tool === "laser"} onClick={() => eng?.setTool("laser")} title="Laser pointer (G)" aria-label="Laser pointer">
+              <Icon name="laser" />
+            </button>
+          </nav>
+        </div>
+      )}
+      {shapesOpen && !readonly && <ShapesPanel eng={eng} onClose={() => setShapesOpen(false)} onUpload={() => imgInput.current?.click()} />}
+      {findOpen && eng && <FindBar eng={eng} onClose={() => setFindOpen(false)} />}
+      {cmdOpen && <CommandPalette commands={commands} onClose={() => setCmdOpen(false)} />}
+      {presenting && eng && <Presenter eng={eng} onClose={() => setPresenting(false)} />}
       {aiOpen && ai && !readonly && <AiPanel eng={eng} ui={ui} bridge={ai} onClose={() => setAiOpen(false)} />}
       <input ref={imgInput} type="file" accept="image/*" multiple hidden onChange={(e) => (addImages([...(e.target.files ?? [])]), (e.target.value = ""))} />
       <input ref={rtbInput} type="file" accept=".rtb" hidden onChange={(e) => (e.target.files?.[0] && runRtb(e.target.files[0]), (e.target.value = ""))} />
@@ -297,6 +437,23 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
                   </option>
                 ))}
               </select>
+            </>
+          )}
+          {ui?.table && (
+            <>
+              <span className="sep" />
+              <button className="tb" title="Add row below the selected cell" onClick={() => eng?.tableOp("addRow")}>
+                + Row
+              </button>
+              <button className="tb" title="Add column right of the selected cell" onClick={() => eng?.tableOp("addCol")}>
+                + Column
+              </button>
+              <button className="tb" title="Delete the selected cell's row" disabled={ui.table.rows <= 1} onClick={() => eng?.tableOp("delRow")}>
+                − Row
+              </button>
+              <button className="tb" title="Delete the selected cell's column" disabled={ui.table.cols <= 1} onClick={() => eng?.tableOp("delCol")}>
+                − Column
+              </button>
             </>
           )}
           {lineSel && ln && (
@@ -413,6 +570,12 @@ function HelpModal({ onClose }: { onClose: () => void }) {
     ["Mind map", "Tab adds a child, Enter adds a sibling while typing"],
     ["Images", "Upload button, drag files onto the board, or paste"],
     ["Enter / double-click", "Edit text. Esc or click away to finish"],
+    ["Tables", "Double-click a cell; Tab / Enter move to the next cell (and add rows)"],
+    ["G", "Laser pointer (collaborators see it)"],
+    ["Ctrl+F / Ctrl+K", "Find on board / command palette"],
+    ["Shift+P", "Present frames as slides (arrows to move, Esc to exit)"],
+    ["Shift+2", "Zoom to selection"],
+    ["Alt while dragging", "Ignore smart guides for this move"],
     ["Ctrl+Z / Ctrl+Shift+Z", "Undo / redo your own changes"],
     ["Ctrl+D  C  V  A", "Duplicate, copy, paste, select all"],
     ["Delete, arrows", "Delete, nudge (Shift for 10×)"],

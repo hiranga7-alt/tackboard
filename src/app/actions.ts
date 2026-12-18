@@ -38,6 +38,17 @@ export async function createBoard() {
   redirect(`/b/${id}`);
 }
 
+/** Copies a board the user can open (its last saved snapshot) into a new board they own. */
+export async function duplicateBoard(id: string) {
+  const u = await requireUser();
+  const { board, role } = await getAccess(id, u);
+  if (!board || !role) throw new Error("You can't open this board.");
+  const newId = randomId(12);
+  await db().insert(boards).values({ id: newId, ownerId: u.id, linkToken: randomId(24), name: `Copy of ${board.name}`.slice(0, 120), snapshot: board.snapshot ?? [] });
+  revalidatePath("/boards");
+  redirect(`/b/${newId}`);
+}
+
 export async function renameBoard(id: string, name: string) {
   const u = await requireUser();
   const { role } = await getAccess(id, u);

@@ -42,6 +42,20 @@ const PATHS: Record<string, string> = {
   "s-bubble": "M4 4h16v12H10l-4 4v-4H4z",
   "s-arrow": "M3 9h10V5l8 7-8 7v-4H3z",
   "s-cross": "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
+  "s-octagon": "M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z",
+  "s-cloud": "M7 19a4.5 4.5 0 01-.9-8.9A6 6 0 0117.6 8.3 4.6 4.6 0 0117.5 19z",
+  "s-document": "M4 4h16v13c-3-2-5 2-8 1s-5-2-8 0z",
+  "s-chevron": "M3 5h13l5 7-5 7H3l5-7z",
+  formats: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7",
+  table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14",
+  laser: "M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 10a2 2 0 110 4 2 2 0 010-4z",
+  menu: "M12 5h.01M12 12h.01M12 19h.01",
+  search: "M11 4a7 7 0 110 14 7 7 0 010-14zM20 20l-4-4",
+  "line-plain": "M4 19L20 5",
+  kanban: "M5 3v14M12 3v8M19 3v18",
+  presentation: "M2 3h20M21 3v11a2 2 0 01-2 2H5a2 2 0 01-2-2V3M7 21l5-5 5 5",
+  sparkle: "M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z",
+  chevron: "M9 6l6 6-6 6",
 };
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {

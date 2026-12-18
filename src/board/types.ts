@@ -1,4 +1,4 @@
-export type ItemType = "sticky" | "rect" | "ellipse" | "shape" | "text" | "frame" | "path" | "line" | "image" | "comment" | "mind";
+export type ItemType = "sticky" | "rect" | "ellipse" | "shape" | "text" | "frame" | "path" | "line" | "image" | "comment" | "mind" | "icon" | "table";
 export type End = { id: string } | { x: number; y: number };
 
 export type ShapeKind =
@@ -15,7 +15,11 @@ export type ShapeKind =
   | "cylinder"
   | "bubble"
   | "arrow"
-  | "cross";
+  | "cross"
+  | "octagon"
+  | "cloud"
+  | "document"
+  | "chevron";
 export type Route = "straight" | "elbow" | "curve";
 export type Arrows = "end" | "both" | "none";
 
@@ -51,6 +55,12 @@ export interface Item {
   src?: string;
   /** comment items */
   author?: string;
+  /** icon items: icon name and its SVG path on a 24×24 grid (kept on the item so it draws anywhere) */
+  icon?: string;
+  d?: string;
+  /** table items: cell text by row (row 0 is the header) and relative column widths */
+  rows?: string[][];
+  cw?: number[];
 }
 
 export type Tool =
@@ -65,7 +75,8 @@ export type Tool =
   | "eraser"
   | "frame"
   | "comment"
-  | "mind";
+  | "mind"
+  | "laser";
 
 export interface ToolOpts {
   shape: ShapeKind;
@@ -117,6 +128,14 @@ export interface OtherUser {
   color: string;
   cursor: Pt | null;
   sel: string[];
+  /** recent laser-pointer points, if they're pointing */
+  laser?: Pt[] | null;
+}
+
+/** Settings shared by everyone on a board. */
+export interface BoardMeta {
+  bg?: string;
+  grid?: "dots" | "lines" | "none";
 }
 
 /** The short palette: classic sticky colours plus ink, red and blue. */
@@ -152,8 +171,8 @@ export function toColor(c: unknown, fallback: string) {
   if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(k)) return k;
   return fallback;
 }
-export const SHAPES: ShapeKind[] = ["rect", "round", "ellipse", "triangle", "diamond", "pentagon", "hexagon", "star", "parallelogram", "trapezoid", "cylinder", "bubble", "arrow", "cross"];
-export const ITEM_TYPES: ItemType[] = ["sticky", "rect", "ellipse", "shape", "text", "frame", "path", "line", "image", "comment", "mind"];
+export const SHAPES: ShapeKind[] = ["rect", "round", "ellipse", "triangle", "diamond", "pentagon", "hexagon", "octagon", "star", "parallelogram", "trapezoid", "cylinder", "bubble", "arrow", "cross", "cloud", "document", "chevron"];
+export const ITEM_TYPES: ItemType[] = ["sticky", "rect", "ellipse", "shape", "text", "frame", "path", "line", "image", "comment", "mind", "icon", "table"];
 export const FRAME_PRESETS: [string, [number, number] | null][] = [
   ["Custom (drag)", null],
   ["16:9 slide", [960, 540]],

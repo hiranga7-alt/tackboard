@@ -1,6 +1,6 @@
-import { bbox, midpoint, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
+import { bbox, cellBox, tableCell, midpoint, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
 import type { Store } from "./store";
-import type { Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
+import type { BoardMeta, Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
 import { LIGHT_THEME } from "./types";
 
 export interface UIState {
@@ -14,6 +14,8 @@ export interface UIState {
   selShape: string | null;
   /** Opacity of the first selected item (1 = solid). */
   selOp: number;
+  /** A single selected table, for the table buttons. */
+  table: { rows: number; cols: number } | null;
   hasText: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -29,7 +31,7 @@ type View = { x: number; y: number; z: number };
 type Act =
   | { k: "pan"; sx: number; sy: number; v: View }
   | { k: "pinch"; d: number; m: Pt; v: View }
-  | { k: "move"; p: Pt; o: Orig[]; started: boolean }
+  | { k: "move"; p: Pt; o: Orig[]; started: boolean; box?: Box; targets?: { xs: number[]; ys: number[] } }
   | { k: "resize"; h: string; o: Item; started: boolean }
   | { k: "marq"; p: Pt; q: Pt; base: Set<string> }
   | { k: "pen"; pts: [number, number][]; hl: boolean }
@@ -48,7 +50,7 @@ const DEFAULT_SIZE: Record<string, [number, number]> = {
   comment: [32, 32],
   mind: [170, 52],
 };
-const TEXT_TYPES = new Set(["sticky", "rect", "ellipse", "shape", "text", "frame", "mind", "comment", "line"]);
+const TEXT_TYPES = new Set(["sticky", "rect", "ellipse", "shape", "text", "frame", "mind", "comment", "line", "icon", "table"]);
 
 export class BoardEngine {
   view: View = { x: 0, y: 0, z: 1 };
@@ -67,6 +69,15 @@ export class BoardEngine {
   keysEnabled = true;
   /** Name shown on comments this user adds. */
   me = "You";
+  /** Per-person preferences (saved by the UI). */
+  prefs = { wheel: "auto" as "auto" | "zoom" | "pan", snap: true, gridSnap: false, singleKeys: true };
+  /** Cell being worked on in a table: set by clicking a cell. */
+  cell: { id: string; r: number; c: number } | null = null;
+  private editingCell: [number, number] | null = null;
+  private guides: { x?: number; y?: number } = {};
+  private laser: { x: number; y: number; t: number }[] = [];
+  /** Called with recent laser points (or null) so collaborators can see the pointer. */
+  onLaser?: (pts: Pt[] | null) => void;
 
   onUI?: (s: UIState) => void;
   /** cursor undefined = unchanged, null = off the board */
@@ -207,18 +218,27 @@ export class BoardEngine {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // dot grid is a CSS background, so it costs nothing to draw
+    // the grid is a CSS background, so it costs nothing to draw
+    const meta: BoardMeta = this.store.getMeta();
     let step = 24 * v.z;
     while (step < 12) step *= 2;
-    this.wrap.style.backgroundSize = `${step}px ${step}px`;
-    this.wrap.style.backgroundPosition = `${v.x}px ${v.y}px`;
+    const ws = this.wrap.style;
+    ws.backgroundColor = meta.bg || "";
+    ws.backgroundImage =
+      meta.grid === "none"
+        ? "none"
+        : meta.grid === "lines"
+          ? "linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px)"
+          : "";
+    ws.backgroundSize = `${step}px ${step}px`;
+    ws.backgroundPosition = `${v.x}px ${v.y}px`;
 
     ctx.setTransform(dpr * v.z, 0, 0, dpr * v.z, dpr * v.x, dpr * v.y);
     const vis = { x: -v.x / v.z, y: -v.y / v.z, w: W / v.z, h: H / v.z };
     for (const it of this.store.list()) {
       // only draw what's on screen
       if (!intersects(bbox(it, this.get), vis)) continue;
-      drawItem(ctx, it, this.get, t, v.z, it.id === this.editing);
+      drawItem(ctx, it, this.get, t, v.z, it.id === this.editing && !this.editingCell, it.id === this.editing ? this.editingCell : null);
     }
 
     const px = 1 / v.z;
@@ -254,6 +274,30 @@ export class BoardEngine {
     }
     // text card for a selected comment
     if (one?.type === "comment" && this.editing !== one.id) drawCommentCard(ctx, one, t);
+    // the table cell you're on
+    if (one?.type === "table" && this.cell?.id === one.id && !this.editing) {
+      const b = cellBox(one, this.cell.r, this.cell.c);
+      ctx.strokeStyle = t.acc;
+      ctx.lineWidth = 2 * px;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+    }
+    // alignment guides while dragging
+    if (this.act?.k === "move" && (this.guides.x !== undefined || this.guides.y !== undefined)) {
+      ctx.strokeStyle = "#e5484d";
+      ctx.lineWidth = px;
+      ctx.setLineDash([4 * px, 3 * px]);
+      ctx.beginPath();
+      if (this.guides.x !== undefined) {
+        ctx.moveTo(this.guides.x, vis.y);
+        ctx.lineTo(this.guides.x, vis.y + vis.h);
+      }
+      if (this.guides.y !== undefined) {
+        ctx.moveTo(vis.x, this.guides.y);
+        ctx.lineTo(vis.x + vis.w, this.guides.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     // in-progress gestures
     const a = this.act;
@@ -287,6 +331,39 @@ export class BoardEngine {
     } else if (a?.k === "line") {
       drawLine(ctx, lineGeom({ ...a, route: this.opts.line.route }, this.get), t.acc, { arrows: this.opts.line.arrows });
     }
+
+    // laser pointers: mine fades over 0.8s; collaborators' come through presence
+    const now = performance.now();
+    this.laser = this.laser.filter((q) => now - q.t < 800);
+    const trail = (pts: Pt[], color: string, ages?: number[]) => {
+      if (pts.length < 1) return;
+      ctx.lineCap = ctx.lineJoin = "round";
+      for (let i = 1; i < pts.length; i++) {
+        const a = ages ? Math.max(0, 1 - ages[i] / 800) : i / pts.length;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = a;
+        ctx.lineWidth = (2 + 4 * a) * px;
+        ctx.beginPath();
+        ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+        ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+      }
+      const last = pts[pts.length - 1];
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 5 * px, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    };
+    if (this.laser.length) {
+      trail(this.laser, "#ff2d55", this.laser.map((q) => now - q.t));
+      this.redraw(); // keep fading
+    }
+    for (const o of this.others) if (o.laser?.length) trail(o.laser, o.color);
+    ctx.globalAlpha = 1;
 
     // collaborators' cursors (screen space, constant size)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -330,6 +407,7 @@ export class BoardEngine {
       selLine: ln ? { route: ln.route || "straight", arrows: ln.arrows || "end", dash: !!ln.dash, sw: ln.sw || (ln.type === "path" ? 3 : 2.2) } : null,
       selShape: sh?.shape ?? null,
       selOp: list[0]?.op ?? 1,
+      table: list.length === 1 && list[0].type === "table" ? { rows: list[0].rows?.length ?? 0, cols: list[0].rows?.[0]?.length ?? 0 } : null,
       hasText: list.some((i) => TEXT_TYPES.has(i.type) && i.type !== "frame" && i.type !== "comment" && i.type !== "line"),
       canUndo: this.store.canUndo(),
       canRedo: this.store.canRedo(),
@@ -374,7 +452,7 @@ export class BoardEngine {
   private cursor() {
     const t = this.tool;
     this.canvas.style.cursor =
-      this.act?.k === "pan" ? "grabbing" : this.space || t === "hand" ? "grab" : t === "select" ? "default" : t === "eraser" ? "cell" : "crosshair";
+      this.act?.k === "pan" ? "grabbing" : this.space || t === "hand" ? "grab" : t === "select" ? "default" : t === "eraser" ? "cell" : t === "laser" ? "none" : "crosshair";
   }
   /** World point at the centre of the screen. */
   viewCenter(): Pt {
@@ -403,7 +481,8 @@ export class BoardEngine {
   /* ================= public actions ================= */
 
   setTool(t: Tool) {
-    if (this.readonly && t !== "select" && t !== "hand") return;
+    if (this.readonly && t !== "select" && t !== "hand" && t !== "laser") return;
+    if (this.tool === "laser" && t !== "laser") this.onLaser?.(null);
     this.commitEdit();
     this.tool = t;
     this.cursor();
@@ -522,6 +601,140 @@ export class BoardEngine {
     });
     return { scope: sel.length ? "selection" : "board", total: src.length, items };
   }
+  /** Adds an icon from the shape library at the centre of the view (or a point). */
+  addIcon(name: string, d: string, at?: Pt) {
+    if (this.readonly) return;
+    const c = at ?? this.viewCenter();
+    const it: Item = { id: uid(), type: "icon", z: this.zRange().max + 1, x: r2(c.x - 32), y: r2(c.y - 32), w: 64, h: 64, color: "ink", icon: name, d, text: "", fs: 14 };
+    this.store.set([it]);
+    this.sel = new Set([it.id]);
+    this.setTool("select");
+    return it;
+  }
+  /** Adds a shape of a given kind at the centre of the view. */
+  addShape(kind: Item["shape"], at?: Pt) {
+    if (this.readonly) return;
+    const c = at ?? this.viewCenter();
+    const it: Item = { id: uid(), type: "shape", shape: kind, z: this.zRange().max + 1, x: r2(c.x - 90), y: r2(c.y - 60), w: 180, h: 120, color: "#9fd3ff", text: "", fs: 16 };
+    this.store.set([it]);
+    this.sel = new Set([it.id]);
+    this.setTool("select");
+  }
+
+  /* ---------- tables ---------- */
+  tableOp(op: "addRow" | "addCol" | "delRow" | "delCol") {
+    const t = this.single();
+    if (!t || t.type !== "table" || this.readonly) return;
+    this.commitEdit();
+    const rows = (t.rows ?? [[""]]).map((r) => [...r]);
+    const cw = [...(t.cw ?? rows[0].map(() => 1))];
+    const at = this.cell?.id === t.id ? this.cell : { r: rows.length - 1, c: rows[0].length - 1 };
+    const rh = t.h / rows.length,
+      colW = t.w / cw.reduce((a, b) => a + b, 0);
+    let { w, h } = t;
+    if (op === "addRow") {
+      rows.splice(at.r + 1, 0, Array(rows[0].length).fill(""));
+      h += rh;
+    } else if (op === "delRow" && rows.length > 1) {
+      rows.splice(Math.max(1, at.r), 1);
+      h -= rh;
+    } else if (op === "addCol") {
+      rows.forEach((r) => r.splice(at.c + 1, 0, ""));
+      cw.splice(at.c + 1, 0, cw[at.c] ?? 1);
+      w += (cw[at.c] ?? 1) * colW;
+    } else if (op === "delCol" && rows[0].length > 1) {
+      rows.forEach((r) => r.splice(at.c, 1));
+      w -= cw[at.c] * colW;
+      cw.splice(at.c, 1);
+    } else return;
+    this.store.set([{ ...t, rows, cw, w: r2(w), h: r2(h) }]);
+    this.cell = { id: t.id, r: Math.min(at.r, rows.length - 1), c: Math.min(at.c, rows[0].length - 1) };
+  }
+  private editCell(t: Item, r: number, c: number) {
+    if (this.readonly) return;
+    this.cell = { id: t.id, r, c };
+    this.editing = t.id;
+    this.editingCell = [r, c];
+    this.sel = new Set([t.id]);
+    this.redraw();
+    const v = this.view,
+      z = v.z,
+      b = cellBox(t, r, c),
+      fs = t.fs || 14;
+    const s = this.ed.style;
+    Object.assign(s, {
+      display: "block",
+      left: b.x * z + v.x + "px",
+      top: b.y * z + v.y + "px",
+      width: b.w * z + "px",
+      height: b.h * z + "px",
+      fontSize: fs * z + "px",
+      padding: `${4 * z}px ${8 * z}px`,
+      paddingTop: 4 * z + "px",
+      fontFamily: this.theme.font,
+      fontWeight: r === 0 ? "600" : "400",
+      background: "var(--ui)",
+      textAlign: "left",
+      color: "var(--ink)",
+      overflow: "auto",
+    });
+    this.ed.placeholder = "";
+    this.ed.dataset.c = "";
+    this.ed.value = t.rows?.[r]?.[c] ?? "";
+    this.ed.focus();
+    this.ed.select();
+  }
+
+  /* ---------- board settings, search, presenting ---------- */
+  setMeta(patch: Partial<BoardMeta>) {
+    if (this.readonly) return;
+    this.store.setMeta(patch);
+    this.redraw();
+  }
+  /** Items whose text contains the query (case-insensitive), in reading order. */
+  find(q: string): Item[] {
+    const s = q.trim().toLowerCase();
+    if (!s) return [];
+    const text = (i: Item) => (i.type === "table" ? (i.rows ?? []).flat().join(" ") : `${i.text ?? ""} ${i.icon ?? ""}`).toLowerCase();
+    return this.store
+      .list()
+      .filter((i) => text(i).includes(s))
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+  }
+  /** Zooms so a box fills the screen with some padding. */
+  zoomToBox(b: Box, pad = 80, maxZ = 2) {
+    const W = this.canvas.clientWidth,
+      H = this.canvas.clientHeight;
+    const z = clampZ(Math.min((W - pad * 2) / Math.max(b.w, 1), (H - pad * 2) / Math.max(b.h, 1), maxZ));
+    this.view = { z, x: W / 2 - (b.x + b.w / 2) * z, y: H / 2 - (b.y + b.h / 2) * z };
+    this.redraw();
+  }
+  focusItem(id: string) {
+    const it = this.get(id);
+    if (!it) return;
+    this.sel = new Set([id]);
+    const b = bbox(it, this.get);
+    this.zoomToBox({ x: b.x - 200, y: b.y - 150, w: b.w + 400, h: b.h + 300 }, 40, Math.max(this.view.z, 1));
+  }
+  zoomToSelection() {
+    const u = union(this.selected(), this.get);
+    if (u) this.zoomToBox(u, 80, 2);
+  }
+  /** Frames in reading order (rows top to bottom, then left to right): the slides when presenting. */
+  frames(): Item[] {
+    const f = this.store.list().filter((i) => i.type === "frame");
+    return f.sort((a, b) => (Math.abs(a.y - b.y) > Math.min(a.h, b.h) / 2 ? a.y - b.y : a.x - b.x));
+  }
+  selectAll() {
+    this.sel = new Set(this.store.list().map((i) => i.id));
+    this.redraw();
+  }
+  clearSelection() {
+    this.sel.clear();
+    this.cell = null;
+    this.redraw();
+  }
+
   fontSize(up: boolean) {
     this.updateSelected((i) => (i.fs ? { fs: Math.max(8, Math.min(120, Math.round((i.fs || 16) * (up ? 1.2 : 1 / 1.2)))) } : null));
   }
@@ -686,6 +899,10 @@ export class BoardEngine {
 
   edit(it: Item | undefined) {
     if (!it || this.readonly || !TEXT_TYPES.has(it.type)) return;
+    if (it.type === "table") {
+      const c = this.cell?.id === it.id ? this.cell : { r: 0, c: 0 };
+      return this.editCell(it, c.r, c.c);
+    }
     this.editing = it.id;
     this.sel = new Set([it.id]);
     this.redraw();
@@ -693,10 +910,11 @@ export class BoardEngine {
       z = v.z,
       fr = it.type === "frame",
       cm = it.type === "comment";
-    const ln = it.type === "line";
+    const ln = it.type === "line",
+      ic = it.type === "icon";
     const mid = ln ? midpoint(lineGeom(it, this.get).pts) : null;
-    const box = mid ? { x: mid.x - 90, y: mid.y - 16, w: 180, h: 32 } : cm ? { x: it.x + it.w + 10, y: it.y, w: 240, h: 110 } : fr ? { x: it.x, y: it.y - 32, w: it.w, h: 30 } : textBox(it);
-    const fs = fr ? 15 : cm ? 14 : ln ? 13 : it.fs || 16,
+    const box = ic ? { x: it.x + it.w / 2 - 90, y: it.y + it.h + 4, w: 180, h: 30 } : mid ? { x: mid.x - 90, y: mid.y - 16, w: 180, h: 32 } : cm ? { x: it.x + it.w + 10, y: it.y, w: 240, h: 110 } : fr ? { x: it.x, y: it.y - 32, w: it.w, h: 30 } : textBox(it);
+    const fs = fr ? 15 : cm ? 14 : ln ? 13 : ic ? it.fs || 14 : it.fs || 16,
       pad = fr ? 2 : it.type === "text" ? 4 : cm ? 10 : ln ? 6 : 12;
     const s = this.ed.style;
     s.display = "block";
@@ -707,12 +925,13 @@ export class BoardEngine {
     s.fontSize = fs * z + "px";
     s.padding = pad * z + "px";
     s.fontFamily = this.theme.font;
-    s.background = cm || ln ? "var(--ui)" : "transparent";
+    s.background = cm || ln || ic ? "var(--ui)" : "transparent";
+    s.fontWeight = "400";
     s.textAlign = fr || cm || it.type === "text" ? "left" : "center";
-    s.color = it.type === "text" ? fillOf(it.color, this.theme) : fr ? this.theme.mute : cm || ln ? "var(--ink)" : textOn(it.color, this.theme, it.op ?? 1);
+    s.color = it.type === "text" ? fillOf(it.color, this.theme) : fr ? this.theme.mute : cm || ln || ic ? "var(--ink)" : textOn(it.color, this.theme, it.op ?? 1);
     s.overflow = cm ? "auto" : "hidden";
-    this.ed.placeholder = ln ? "Label" : cm ? "Write a comment…" : it.type === "mind" ? "Idea  (Enter: sibling, Tab: child)" : "";
-    Object.assign(this.ed.dataset, { c: fr || cm || ln || it.type === "text" ? "" : "1", pad, fs, h: box.h });
+    this.ed.placeholder = ln || ic ? "Label" : cm ? "Write a comment…" : it.type === "mind" ? "Idea  (Enter: sibling, Tab: child)" : "";
+    Object.assign(this.ed.dataset, { c: fr || cm || ln || ic || it.type === "text" ? "" : "1", pad, fs, h: box.h });
     this.ed.value = it.text || "";
     this.vcenter();
     this.ed.focus();
@@ -727,6 +946,36 @@ export class BoardEngine {
   private edKey(e: KeyboardEvent) {
     e.stopPropagation();
     const it = this.editing ? this.get(this.editing) : undefined;
+    if (it?.type === "table" && this.editingCell && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) {
+      e.preventDefault();
+      const [r, c] = this.editingCell;
+      this.commitEdit();
+      let t = this.get(it.id)!;
+      const R = t.rows!.length,
+        C = t.rows![0].length;
+      let nr = r,
+        nc = c;
+      if (e.key === "Enter") nr = r + 1;
+      else if (e.shiftKey) {
+        nc = c - 1;
+        if (nc < 0) {
+          nc = C - 1;
+          nr = Math.max(0, r - 1);
+        }
+      } else {
+        nc = c + 1;
+        if (nc >= C) {
+          nc = 0;
+          nr = r + 1;
+        }
+      }
+      if (nr >= R) {
+        this.cell = { id: t.id, r: R - 1, c };
+        this.tableOp("addRow");
+        t = this.get(it.id)!;
+      }
+      return this.editCell(t, nr, nc);
+    }
     if (it?.type === "mind" && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey))) {
       e.preventDefault();
       this.commitEdit();
@@ -744,6 +993,16 @@ export class BoardEngine {
     const it = this.get(this.editing);
     this.editing = null;
     this.ed.style.display = "none";
+    if (this.editingCell) {
+      const [r, c] = this.editingCell;
+      this.editingCell = null;
+      if (it?.type === "table" && it.rows?.[r] && it.rows[r][c] !== this.ed.value) {
+        const rows = it.rows.map((row) => [...row]);
+        rows[r][c] = this.ed.value;
+        this.store.set([{ ...it, rows }]);
+      }
+      return this.redraw();
+    }
     if (it) {
       const empty = !this.ed.value.trim();
       if ((it.type === "text" || it.type === "comment") && empty) {
@@ -789,6 +1048,10 @@ export class BoardEngine {
         }
       }
       const hit = hitTest(list, p, this.get, this.view.z);
+      if (hit?.type === "table") {
+        const cell = tableCell(hit, p);
+        if (cell) this.cell = { id: hit.id, r: cell[0], c: cell[1] };
+      } else this.cell = null;
       if (hit) {
         if (e.shiftKey) this.sel.has(hit.id) ? this.sel.delete(hit.id) : this.sel.add(hit.id);
         else if (!this.sel.has(hit.id)) this.sel = new Set([hit.id]);
@@ -799,6 +1062,7 @@ export class BoardEngine {
       this.act = { k: "marq", p, q: p, base: new Set(this.sel) };
       return this.redraw();
     }
+    if (this.tool === "laser") return;
     if (this.readonly) return;
     switch (this.tool) {
       case "pen":
@@ -833,6 +1097,12 @@ export class BoardEngine {
     if (this.ptrs.has(e.pointerId)) this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const p = this.pt(e);
     this.onPresence?.(p, [...this.sel]);
+    if (this.tool === "laser") {
+      this.laser.push({ x: p.x, y: p.y, t: performance.now() });
+      if (this.laser.length > 40) this.laser.shift();
+      this.onLaser?.(this.laser.slice(-14).map((q) => ({ x: Math.round(q.x), y: Math.round(q.y) })));
+      this.redraw();
+    }
     const a = this.act;
     if (!a) return;
     const v = this.view;
@@ -853,12 +1123,40 @@ export class BoardEngine {
         this.view = { ...v, x: a.v.x + e.clientX - a.sx, y: a.v.y + e.clientY - a.sy };
         return this.redraw();
       case "move": {
-        const dx = p.x - a.p.x,
+        let dx = p.x - a.p.x,
           dy = p.y - a.p.y;
         if (!a.started) {
           if (Math.hypot(dx, dy) * v.z < 3) return;
           a.started = true;
           this.store.pause();
+          this.prepareSnap(a);
+        }
+        this.guides = {};
+        if (a.box && !e.altKey) {
+          const tol = 6 / v.z;
+          const b = { x: a.box.x + dx, y: a.box.y + dy, w: a.box.w, h: a.box.h };
+          const best = (mine: number[], theirs: number[]) => {
+            let d = Infinity,
+              at: number | undefined;
+            for (const m of mine)
+              for (const t of theirs)
+                if (Math.abs(t - m) < Math.abs(d) && Math.abs(t - m) <= tol) {
+                  d = t - m;
+                  at = t;
+                }
+            return { d: at === undefined ? 0 : d, at };
+          };
+          if (this.prefs.snap && a.targets) {
+            const sx = best([b.x, b.x + b.w / 2, b.x + b.w], a.targets.xs),
+              sy = best([b.y, b.y + b.h / 2, b.y + b.h], a.targets.ys);
+            dx += sx.d;
+            dy += sy.d;
+            this.guides = { x: sx.at, y: sy.at };
+          }
+          if (this.prefs.gridSnap) {
+            if (this.guides.x === undefined) dx += Math.round((a.box.x + dx) / 24) * 24 - (a.box.x + dx);
+            if (this.guides.y === undefined) dy += Math.round((a.box.y + dy) / 24) * 24 - (a.box.y + dy);
+          }
         }
         this.store.set(a.o.map((o) => this.shifted(o.it, dx, dy)));
         return;
@@ -922,10 +1220,32 @@ export class BoardEngine {
     }
   }
 
+  /** Edges and centres of nearby items that a dragged selection can line up with. */
+  private prepareSnap(a: Extract<Act, { k: "move" }>) {
+    const moving = new Set(a.o.map((o) => o.it.id));
+    const boxes = a.o.filter((o) => o.it.type !== "line").map((o) => o.it);
+    a.box = union(boxes, this.get) ?? undefined;
+    if (!a.box) return;
+    const W = this.canvas.clientWidth / this.view.z,
+      H = this.canvas.clientHeight / this.view.z;
+    const vis = { x: -this.view.x / this.view.z - W / 2, y: -this.view.y / this.view.z - H / 2, w: W * 2, h: H * 2 };
+    const xs: number[] = [],
+      ys: number[] = [];
+    for (const it of this.store.list()) {
+      if (moving.has(it.id) || it.type === "line" || it.type === "path") continue;
+      const b = { x: it.x, y: it.y, w: it.w, h: it.h };
+      if (!intersects(b, vis)) continue;
+      xs.push(b.x, b.x + b.w / 2, b.x + b.w);
+      ys.push(b.y, b.y + b.h / 2, b.y + b.h);
+    }
+    a.targets = { xs, ys };
+  }
+
   private endDrag() {
     const a = this.act;
     if ((a?.k === "move" || a?.k === "resize" || a?.k === "erase") && a.started) this.store.resume();
     this.act = null;
+    this.guides = {};
   }
 
   private up(e: PointerEvent) {
@@ -1007,6 +1327,10 @@ export class BoardEngine {
   private dbl(e: MouseEvent) {
     const p = this.pt(e);
     const hit = hitTest(this.store.list(), p, this.get, this.view.z);
+    if (hit?.type === "table") {
+      const c = tableCell(hit, p);
+      if (c) return this.editCell(hit, c[0], c[1]);
+    }
     if (hit) return this.edit(hit);
     if (this.tool === "select" && !this.readonly) {
       const { max, min } = this.zRange();
@@ -1018,7 +1342,8 @@ export class BoardEngine {
     e.preventDefault();
     if (this.editing) this.commitEdit();
     const r = this.canvas.getBoundingClientRect();
-    const mouse = e.deltaMode === 1 || (!e.deltaX && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    const guess = e.deltaMode === 1 || (!e.deltaX && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    const mouse = this.prefs.wheel === "zoom" ? true : this.prefs.wheel === "pan" ? false : guess;
     if (e.ctrlKey || e.metaKey || mouse) {
       const d = Math.max(-60, Math.min(60, e.deltaY));
       this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-d * (e.ctrlKey && !mouse ? 0.012 : 0.0016)));
@@ -1072,6 +1397,8 @@ export class BoardEngine {
       return;
     }
     if (e.code === "Digit1" && e.shiftKey) return this.fit();
+    if (e.code === "Digit2" && e.shiftKey) return this.zoomToSelection();
+    if (!this.prefs.singleKeys || e.shiftKey || e.altKey) return;
     if (k === "+" || k === "=") return this.zoomCenter(1.2);
     if (k === "-" || k === "_") return this.zoomCenter(1 / 1.2);
     const tools: Record<string, Tool> = {
@@ -1089,6 +1416,7 @@ export class BoardEngine {
       f: "frame",
       m: "mind",
       k: "comment",
+      g: "laser",
     };
     if (tools[k]) this.setTool(tools[k]);
   }

@@ -1,5 +1,5 @@
-import type { JsonObject, LiveMap, Room } from "@liveblocks/client";
-import type { Item } from "./types";
+import type { JsonObject, LiveMap, LiveObject, Room } from "@liveblocks/client";
+import type { BoardMeta, Item } from "./types";
 
 /** Where board items live. The engine only talks to this interface. */
 export interface Store {
@@ -15,6 +15,9 @@ export interface Store {
   canUndo(): boolean;
   canRedo(): boolean;
   subscribe(cb: () => void): () => void;
+  /** Board-wide settings (background, grid). */
+  getMeta(): BoardMeta;
+  setMeta(patch: Partial<BoardMeta>): void;
 }
 
 const byZ = (a: Item, b: Item) => a.z - b.z || (a.id < b.id ? -1 : 1);
@@ -28,8 +31,17 @@ export class MemoryStore implements Store {
   private paused = false;
   private subs = new Set<() => void>();
 
-  constructor(items: Item[] = []) {
+  private meta: BoardMeta = {};
+  constructor(items: Item[] = [], meta: BoardMeta = {}) {
     for (const it of items) this.map.set(it.id, it);
+    this.meta = { ...meta };
+  }
+  getMeta() {
+    return this.meta;
+  }
+  setMeta(patch: Partial<BoardMeta>) {
+    this.meta = { ...this.meta, ...patch };
+    for (const s of this.subs) s();
   }
   private emit() {
     this.sorted = null;
@@ -104,7 +116,17 @@ export class LiveStore implements Store {
   constructor(
     private room: Room,
     private map: LiveMap<string, JsonObject>,
+    private meta?: LiveObject<JsonObject>,
   ) {}
+  getMeta(): BoardMeta {
+    return (this.meta?.toJSON() ?? {}) as BoardMeta;
+  }
+  setMeta(patch: Partial<BoardMeta>) {
+    if (!this.meta) return;
+    this.room.batch(() => {
+      for (const [k, v] of Object.entries(patch)) v === undefined ? this.meta!.delete(k) : this.meta!.set(k, v as string);
+    });
+  }
   list() {
     return (this.sorted ??= ([...this.map.values()] as unknown as Item[]).sort(byZ));
   }
@@ -143,9 +165,14 @@ export class LiveStore implements Store {
     return this.room.history.canRedo();
   }
   subscribe(cb: () => void) {
-    return this.room.subscribe(this.map, () => {
+    const offItems = this.room.subscribe(this.map, () => {
       this.sorted = null;
       cb();
     });
+    const offMeta = this.meta ? this.room.subscribe(this.meta, cb) : () => {};
+    return () => {
+      offItems();
+      offMeta();
+    };
   }
 }

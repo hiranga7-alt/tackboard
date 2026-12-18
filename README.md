@@ -119,6 +119,14 @@ Click **AI** in the top bar and describe what you want: *"flowchart of a user si
 
 How it works: the request plus a compact JSON view of the board (or the selection) goes to Claude (Messages API with a forced tool call) or ChatGPT (Chat Completions with a JSON schema). The model returns a *plan* (nodes, links, groups, and edits to existing items) and Tackboard lays it out itself (flow layering, mind-map trees, columns, grids), so diagrams come out tidy. Code: `src/lib/ai.ts` (providers and schema), `src/board/aiLayout.ts` (layout), `src/board/AiPanel.tsx` (panel).
 
+## Formats, shapes library and board menu
+
+- **Formats and flows** (toolbar, under Select): tables (simple, project tracker, product backlog, dependency tracker), timelines (simple, roadmap, Gantt chart), kanbans (simple, task board, bug tracker, content pipeline), matrices (2×2, Eisenhower, impact/effort, SWOT), journey map, doc, slides, diagram with AI, mind map.
+- **Tables** are real tables: double-click a cell to type, Tab / Enter move on (and add rows), and the selection bar adds or removes rows and columns.
+- **Shapes and icons**: the shapes pop-up has lines, arrows, elbow and curved connectors plus common shapes; *More shapes and icons* opens a searchable library with 18 shapes, flowchart and callout sets, and 2,000+ icons ([Lucide](https://lucide.dev), ISC licence) grouped as network, devices, cloud & data, security, people & business, communication and arrows. Click to insert or drag onto the board; double-click an icon to label it. Upload your own SVG or image too.
+- **Board menu (⋮ next to the name)**: *Board* (new, duplicate, export, background colour, delete), *Edit* (undo, redo, select all, find, commands), *View* (dots / lines / no grid, fit, zoom to selection, present), *Preferences* (mouse-wheel behaviour, smart alignment guides, snap to grid), *Accessibility* (single-key shortcuts, reduce motion, laser pointer).
+- **Find** (Ctrl+F), **command palette** (Ctrl+K), **present frames as slides** (Shift+P), **laser pointer** (G; collaborators see it live), **smart guides** while dragging (hold Alt to ignore).
+
 ## Colours and templates
 
 Selected items get a colour button with a 48-colour palette, a custom colour picker, recently used colours and an **opacity** slider (shapes, stickies, frames and mind nodes fade their fill and keep text readable; lines, drawings, text and images fade as a whole). Connector lines can carry a label: double-click a line to type one.

@@ -19,7 +19,11 @@ export function DemoBoard() {
       const saved = localStorage.getItem(KEY);
       if (saved) items = sanitize(JSON.parse(saved));
     } catch {}
-    return new MemoryStore(items);
+    let meta = {};
+    try {
+      meta = JSON.parse(localStorage.getItem(KEY + ".meta") || "{}");
+    } catch {}
+    return new MemoryStore(items, meta);
   }, []);
 
   useEffect(() => {
@@ -30,6 +34,7 @@ export function DemoBoard() {
       t = setTimeout(() => {
         try {
           localStorage.setItem(KEY, JSON.stringify(store.list()));
+          localStorage.setItem(KEY + ".meta", JSON.stringify(store.getMeta()));
         } catch {}
       }, 500);
     });

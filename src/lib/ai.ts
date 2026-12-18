@@ -47,7 +47,8 @@ export const PLAN_SCHEMA = {
         type: "object",
         properties: {
           id: { type: "string", description: "Your own short id, unique in this plan, e.g. n1." },
-          type: { type: "string", enum: ["sticky", "shape", "text", "mind"] },
+          type: { type: "string", enum: ["sticky", "shape", "text", "mind", "icon"] },
+          icon: { type: "string", description: "icon nodes: a Lucide icon name, e.g. router, server, cloud, database, wifi, shield, brick-wall-fire, laptop, monitor, smartphone, printer, hard-drive, network, globe, lock, user, users, building-2, mail, cpu, container. text becomes its label." },
           shape: { type: "string", enum: SHAPES, description: "shape nodes: ellipse for start/end, diamond for decisions, round for steps, cylinder for databases/storage, hexagon for services/devices, parallelogram for input/output." },
           text: { type: "string" },
           color: { type: "string", description: "A name (yellow, orange, pink, purple, blue, green, mint, peach, red, teal, gray, white, light yellow, light blue, dark blue, dark green, navy, violet, magenta, amber, black) or #rrggbb." },
@@ -81,6 +82,7 @@ const SYSTEM = `You are the assistant inside Tackboard, an online whiteboard (li
 How to plan:
 - Pick the layout that fits: flowcharts, processes, user flows, architectures and network diagrams -> "flow" with edges; mind maps and topic breakdowns -> "mindmap" (exactly one root, every other node has a parent); kanban, retros, categorised lists, SWOT, pros/cons -> "columns" with groups; brainstorms and idea lists -> "grid".
 - Stickies for ideas and notes; shapes for diagram boxes; mind nodes for mind maps; text only for headings or longer notes.
+- For network, infrastructure and architecture diagrams prefer "icon" nodes (router, server, brick-wall-fire for firewalls, wifi, laptop, monitor, printer, database, cloud, globe for the internet…) with a short label as text.
 - Keep each node's text short and concrete. Use the user's language.
 - Typical size: 5–30 nodes. Do not exceed 120.
 - Use colour to carry meaning (e.g. green = good, pink = problems, yellow = ideas, blue = steps). Use colour names.

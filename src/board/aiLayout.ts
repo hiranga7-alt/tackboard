@@ -5,7 +5,7 @@
  */
 import { SHAPES, toColor, type Item, type ShapeKind } from "./types";
 
-type Node = { id: string; type: "sticky" | "shape" | "text" | "mind"; shape?: ShapeKind; text: string; color?: string; group?: string; parent?: string };
+type Node = { id: string; type: "sticky" | "shape" | "text" | "mind" | "icon"; shape?: ShapeKind; text: string; color?: string; group?: string; parent?: string; icon?: string; d?: string };
 type Edge = { from: string; to: string; label?: string; style?: "arrow" | "line" | "dashed" };
 type Group = { id: string; title: string; color?: string };
 export type LaidOut = { reply: string; add: Item[]; update: { id: string; patch: Partial<Item> }[]; remove: string[] };
@@ -21,6 +21,8 @@ const nid = () => `ai${Date.now().toString(36)}${(seq++).toString(36)}`;
 function size(n: Node, root = false): [number, number] {
   const len = n.text.length;
   switch (n.type) {
+    case "icon":
+      return [Math.max(64, Math.min(160, n.text.length * 8)), 64 + 44];
     case "sticky":
       return len > 90 ? [200, 200] : [160, 160];
     case "mind":
@@ -40,6 +42,7 @@ function size(n: Node, root = false): [number, number] {
 }
 
 function toItem(n: Node, x: number, y: number, w: number, h: number, color: string, extra: Partial<Item> = {}): Item {
+  if (n.type === "icon") return { id: n.id, type: "icon", z: 10, x: Math.round(x + (w - 64) / 2), y: Math.round(y), w: 64, h: 64, text: n.text, color: color === "#ffffff" ? "ink" : color, icon: n.icon, d: n.d, fs: 14 };
   return {
     id: n.id,
     type: n.type,
@@ -56,9 +59,10 @@ function toItem(n: Node, x: number, y: number, w: number, h: number, color: stri
   };
 }
 
-const defaultColor = (n: Node) => toColor(n.color, n.type === "sticky" ? "#ffe066" : n.type === "text" ? "ink" : n.type === "mind" ? "#ffffff" : "#ffffff");
+const defaultColor = (n: Node) => toColor(n.color, n.type === "sticky" ? "#ffe066" : n.type === "text" || n.type === "icon" ? "ink" : "#ffffff");
 
-export function planToItems(raw: unknown, existing: Set<string>): LaidOut {
+/** iconPath: looks up an icon's drawing by name (the AI panel loads the library first). */
+export function planToItems(raw: unknown, existing: Set<string>, iconPath?: (name: string) => string | undefined): LaidOut {
   const p = (raw ?? {}) as Record<string, unknown>;
   const reply = str(p.reply, 1000) || "Done.";
   const layout = ["flow", "mindmap", "columns", "grid", "none"].includes(p.layout as string) ? (p.layout as string) : "grid";
@@ -71,9 +75,14 @@ export function planToItems(raw: unknown, existing: Set<string>): LaidOut {
     const id = str(o.id, 60) || nid();
     if (seen.has(id) || existing.has(id)) continue;
     seen.add(id);
-    const type = (["sticky", "shape", "text", "mind"].includes(o.type as string) ? o.type : "sticky") as Node["type"];
+    let type = (["sticky", "shape", "text", "mind", "icon"].includes(o.type as string) ? o.type : "sticky") as Node["type"];
+    const icon = str(o.icon, 60).toLowerCase();
+    const d = type === "icon" ? iconPath?.(icon) : undefined;
+    if (type === "icon" && !d) type = "shape"; // unknown icon name: fall back to a box
     nodes.push({
       id,
+      icon: d ? icon : undefined,
+      d,
       type: layout === "mindmap" && type !== "text" ? "mind" : type,
       shape: SHAPES.includes(o.shape as ShapeKind) ? (o.shape as ShapeKind) : undefined,
       text: str(o.text, 2000),
@@ -122,6 +131,22 @@ export function planToItems(raw: unknown, existing: Set<string>): LaidOut {
     for (const n of nodes) if (!layer.has(n.id)) visit(n.id, 0);
     const layers: Node[][] = [];
     for (const n of nodes) (layers[layer.get(n.id)!] ??= []).push(n);
+    // keep children under their parents: order each layer by the average position of its parents
+    const preds = new Map<string, string[]>();
+    for (const e of inner) preds.set(e.to, [...(preds.get(e.to) ?? []), e.from]);
+    const pos = new Map<string, number>();
+    layers.forEach((L, li) => {
+      if (!L) return;
+      if (li > 0) {
+        const key = (n: Node) => {
+          const ps = (preds.get(n.id) ?? []).filter((q) => pos.has(q));
+          return ps.length ? ps.reduce((a, q) => a + pos.get(q)!, 0) / ps.length : Infinity;
+        };
+        const order = new Map(L.map((n, i) => [n.id, i]));
+        L.sort((a, b) => key(a) - key(b) || order.get(a.id)! - order.get(b.id)!);
+      }
+      L.forEach((n, i) => pos.set(n.id, i - (L.length - 1) / 2));
+    });
     const GAP_MAIN = 110,
       GAP_CROSS = 60;
     let main = 0;
@@ -258,9 +283,11 @@ export function planToItems(raw: unknown, existing: Set<string>): LaidOut {
   }
 
   // ---- edges (mind maps already drew their tree)
-  const route = layout === "flow" ? "elbow" : "straight";
   for (const e of edges) {
     if (layout === "mindmap" && byId.get(e.to)?.parent === e.from) continue;
+    // icon-to-icon links (network/architecture diagrams) read best as straight lines
+    const icons = byId.get(e.from)?.type === "icon" && byId.get(e.to)?.type === "icon";
+    const route = layout === "flow" && !icons ? "elbow" : "straight";
     add.push(line(e.from, e.to, { arrows: e.style === "line" ? "none" : "end", dash: e.style === "dashed", text: e.label, route }));
   }
 

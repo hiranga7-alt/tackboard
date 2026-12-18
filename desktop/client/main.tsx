@@ -10,7 +10,7 @@ import type { AiBridge } from "@/board/AiPanel";
 import { importRtb } from "@/board/importRtb";
 import { MemoryStore } from "@/board/store";
 import { Icon } from "@/board/icons";
-import type { Item } from "@/board/types";
+import type { BoardMeta, Item } from "@/board/types";
 
 type Summary = { id: string; name: string; updatedAt: string; count: number; colors: string[] };
 
@@ -174,21 +174,21 @@ const pendingDelete = { current: null as string | null };
 
 /* ---------------- board ---------------- */
 function BoardView({ id }: { id: string }) {
-  const [board, setBoard] = useState<{ name: string; items: Item[] } | null>(null);
+  const [board, setBoard] = useState<{ name: string; items: Item[]; meta: BoardMeta } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
 
   useEffect(() => {
-    api<{ name: string; items: unknown[] }>(`/api/boards/${id}`).then(
+    api<{ name: string; items: unknown[]; meta?: BoardMeta }>(`/api/boards/${id}`).then(
       (b) => {
-        setBoard({ name: b.name, items: sanitize(b.items) });
+        setBoard({ name: b.name, items: sanitize(b.items), meta: b.meta ?? {} });
         document.title = `${b.name} · Tackboard`;
       },
       (e) => setErr(e.message),
     );
   }, [id]);
 
-  const store = useMemo(() => (board ? new MemoryStore(board.items) : null), [board === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const store = useMemo(() => (board ? new MemoryStore(board.items, board.meta) : null), [board === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // autosave a moment after each change
   useEffect(() => {
@@ -196,7 +196,7 @@ function BoardView({ id }: { id: string }) {
     let t: ReturnType<typeof setTimeout> | null = null;
     const save = (keepalive = false) => {
       setStatus("saving");
-      return fetch(`/api/boards/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: store.list() }), keepalive })
+      return fetch(`/api/boards/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: store.list(), meta: store.getMeta() }), keepalive })
         .then((r) => setStatus(r.ok ? "saved" : "error"))
         .catch(() => setStatus("error"));
     };
@@ -245,6 +245,15 @@ function BoardView({ id }: { id: string }) {
       name={board.name}
       uploader={uploader}
       ai={ai}
+      onNewBoard={async () => (location.hash = `#/b/${(await createBoard("Untitled board")).id}`)}
+      onDuplicateBoard={async () => {
+        const name = (document.querySelector("input.name") as HTMLInputElement | null)?.value || board.name;
+        location.hash = `#/b/${(await api<{ id: string }>("/api/boards", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: `Copy of ${name}`, items: store.list(), meta: store.getMeta() }) })).id}`;
+      }}
+      onDeleteBoard={async () => {
+        await api(`/api/boards/${id}`, { method: "DELETE" });
+        location.hash = "#/";
+      }}
       onRename={async (name) => {
         await fetch(`/api/boards/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
         document.title = `${name} · Tackboard`;

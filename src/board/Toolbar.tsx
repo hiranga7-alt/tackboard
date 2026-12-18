@@ -3,11 +3,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BoardEngine, UIState } from "./engine";
 import { Icon } from "./icons";
-import { FRAME_PRESETS, HIGHLIGHT_COLORS, PALETTE, PEN_COLORS, SHAPES, type Tool } from "./types";
+import { FRAME_PRESETS, HIGHLIGHT_COLORS, PALETTE, PEN_COLORS, type ShapeKind, type Tool } from "./types";
+import { FORMATS } from "./formats";
 
-type Fly = "templates" | "line" | "shape" | "sticky" | "pen" | "frame" | "more" | null;
+type Fly = "formats" | "line" | "shape" | "sticky" | "pen" | "frame" | "more" | null;
 
 const SHAPE_NAMES: Record<string, string> = {
+  octagon: "Octagon",
+  cloud: "Cloud",
+  document: "Document",
+  chevron: "Chevron",
   rect: "Rectangle",
   round: "Rounded rectangle",
   ellipse: "Ellipse",
@@ -26,7 +31,19 @@ const SHAPE_NAMES: Record<string, string> = {
 const swatch = (c: string) => (c === "ink" ? "var(--ink)" : c);
 
 /** The vertical tool rail on the left, with fly-out option panels, plus the undo/redo panel under it. */
-export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine | null; ui: UIState | null; onUpload: () => void; onTemplates: () => void }) {
+type ToolbarProps = {
+  eng: BoardEngine | null;
+  ui: UIState | null;
+  onUpload: () => void;
+  onTemplates: () => void;
+  onShapesPanel: () => void;
+  onAi?: () => void;
+  onPresent: () => void;
+  onInserted?: (name: string) => void;
+};
+
+export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, onPresent, onInserted }: ToolbarProps) {
+  const [sub, setSub] = useState<string | null>(null);
   const [fly, setFly] = useState<Fly>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [, force] = useState(0);
@@ -38,7 +55,10 @@ export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine |
     if (!fly) return;
     const close = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
-      if (!flyRef.current?.contains(t) && !t.closest?.("[data-fly]")) setFly(null);
+      if (!flyRef.current?.contains(t) && !t.closest?.("[data-fly]")) {
+        setFly(null);
+        setSub(null);
+      }
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setFly(null);
     document.addEventListener("pointerdown", close);
@@ -86,6 +106,7 @@ export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine |
       <div className="rail">
         <nav className="tools panel" aria-label="Tools">
           <Btn t="select" label="Select" k="V" icon="select" />
+          <Btn label="Formats and flows" icon="formats" f="formats" active={fly === "formats"} onClick={(e) => (setSub(null), toggleFly("formats")(e))} />
           <Btn label="Templates" icon="templates" onClick={() => (setFly(null), onTemplates())} />
           <Btn t="line" label="Connection line" k="C" icon="line" f="line" />
           <Btn t="text" label="Text" k="T" icon="text" />
@@ -96,7 +117,7 @@ export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine |
           <Btn t="frame" label="Frame" k="F" icon="frame" f="frame" />
           <Btn t="mind" label="Mind map" k="M" icon="mind" />
           <Btn label="Upload image" icon="upload" onClick={() => (setFly(null), onUpload())} />
-          <Btn label="More tools" icon="more" f="more" active={fly === "more" || tool === "hand"} onClick={toggleFly("more")} />
+          <Btn label="More tools" icon="more" f="more" active={fly === "more" || tool === "hand" || tool === "laser"} onClick={toggleFly("more")} />
         </nav>
         <div className="tools panel">
           <button className="tool" onClick={() => eng?.undo()} disabled={!ui?.canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
@@ -108,18 +129,90 @@ export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine |
         </div>
       </div>
 
+      {fly === "formats" && sub && anchor && (
+        <div className="fly panel sub" style={{ left: anchor.right + 268, top: Math.max(12, Math.min(anchor.top - 8, window.innerHeight - 380)) }} data-fly="sub">
+          {(() => {
+            const g = FORMATS.find((x) => x.id === sub)!;
+            return (
+              <>
+                <p className="fly-h">{g.name}</p>
+                <div className="list">
+                  {g.items!.map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => {
+                        eng?.insertCentered(f.build());
+                        onInserted?.(f.name);
+                        setFly(null);
+                      }}
+                    >
+                      <span>{f.name}</span>
+                    </button>
+                  ))}
+                  {g.action === "present" && (
+                    <button onClick={() => (setFly(null), onPresent())}>
+                      <span>Present frames as slides</span>
+                      <small>P</small>
+                    </button>
+                  )}
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      )}
       {fly && anchor && o && (
         <div ref={flyRef} className="fly panel" style={{ left: anchor.right + 10, top: Math.max(12, Math.min(anchor.top - 8, window.innerHeight - 380)) }} role="dialog" aria-label="Tool options">
           {fly === "shape" && (
-            <Section title="Shapes">
+            <Section title="Shapes and lines">
               <div className="grid4">
-                {SHAPES.map((s) => (
-                  <button key={s} className="opt" aria-pressed={o.shape === s} title={SHAPE_NAMES[s]} aria-label={SHAPE_NAMES[s]} onClick={opt(() => eng!.setOpts({ shape: s }), "shape")}>
+                {(
+                  [
+                    ["Line", "line-plain", "straight", "none"],
+                    ["Arrow", "route-straight", "straight", "end"],
+                    ["Elbow connector", "route-elbow", "elbow", "end"],
+                    ["Curved connector", "route-curve", "curve", "end"],
+                  ] as const
+                ).map(([label, ic, route, arrows]) => (
+                  <button key={label} className="opt" title={label} aria-label={label} onClick={opt(() => eng!.setOpts({ line: { route, arrows } }), "line")}>
+                    <Icon name={ic} size={22} />
+                  </button>
+                ))}
+                {(["rect", "round", "ellipse", "diamond", "star", "triangle", "bubble", "arrow", "hexagon", "cylinder", "cloud", "document"] as ShapeKind[]).map((s) => (
+                  <button key={s} className="opt" aria-pressed={tool === "shape" && o.shape === s} title={SHAPE_NAMES[s]} aria-label={SHAPE_NAMES[s]} onClick={opt(() => eng!.setOpts({ shape: s }), "shape")}>
                     <Icon name={`s-${s}`} size={22} />
                   </button>
                 ))}
               </div>
-              <p className="hint">Click to place, or drag to size.</p>
+              <button className="btn more-btn" onClick={() => (setFly(null), onShapesPanel())}>
+                More shapes and icons
+              </button>
+              <p className="hint">Click a shape, then click or drag on the board.</p>
+            </Section>
+          )}
+          {fly === "formats" && (
+            <Section title="Formats and flows">
+              <div className="list">
+                {FORMATS.map((g) => (
+                  <button
+                    key={g.id}
+                    aria-expanded={g.items ? sub === g.id : undefined}
+                    onClick={() => {
+                      if (g.items) return setSub(sub === g.id ? null : g.id);
+                      setFly(null);
+                      if (g.action === "ai") return onAi?.();
+                      if (g.action === "mind") return eng?.setTool("mind");
+                      if (g.build) {
+                        eng?.insertCentered(g.build());
+                        onInserted?.(g.name);
+                      }
+                    }}
+                  >
+                    <Icon name={g.icon} /> <span>{g.name}</span>
+                    {g.items && <Icon name="chevron" size={14} />}
+                  </button>
+                ))}
+              </div>
             </Section>
           )}
           {fly === "sticky" && (
@@ -249,6 +342,16 @@ export function Toolbar({ eng, ui, onUpload, onTemplates }: { eng: BoardEngine |
                 <button onClick={opt(() => {}, "eraser")}>
                   <Icon name="eraser" /> <span>Eraser</span>
                   <small>E</small>
+                </button>
+                <button onClick={opt(() => {}, "laser")}>
+                  <Icon name="laser" /> <span>Laser pointer</span>
+                  <small>G</small>
+                </button>
+                <button onClick={() => (setFly(null), onShapesPanel())}>
+                  <Icon name="shape" /> <span>Shapes and icons library</span>
+                </button>
+                <button onClick={() => (setFly(null), onPresent())}>
+                  <Icon name="presentation" /> <span>Present frames</span>
                 </button>
                 <button onClick={opt(() => eng!.setOpts({ shape: "diamond" }), "shape")}>
                   <Icon name="s-diamond" /> <span>Decision (flowchart)</span>

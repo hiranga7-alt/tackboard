@@ -1,9 +1,10 @@
 "use client";
 
-import { createClient, LiveMap, type JsonObject, type Room } from "@liveblocks/client";
+import { createClient, LiveMap, LiveObject, type JsonObject, type Room } from "@liveblocks/client";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { renameBoard } from "@/app/actions";
+import { createBoard, deleteBoard, duplicateBoard, renameBoard } from "@/app/actions";
 import { BoardCanvas } from "./BoardCanvas";
 import type { BoardEngine } from "./engine";
 import { Icon } from "./icons";
@@ -13,7 +14,7 @@ import { serverUploader } from "./images";
 import type { AiBridge } from "./AiPanel";
 import type { Item, OtherUser, Pt } from "./types";
 
-type Presence = { cursor: Pt | null; sel: string[] };
+type Presence = { cursor: Pt | null; sel: string[]; laser?: Pt[] | null };
 type UserInfo = { name?: string; color?: string; avatar?: string };
 
 let client: ReturnType<typeof createClient> | null = null;
@@ -37,6 +38,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
   const engRef = useRef<BoardEngine | null>(null);
   const roomRef = useRef<Room | null>(null);
   const readonly = role === "viewer";
+  const router = useRouter();
   const uploader = useMemo(() => serverUploader(boardId), [boardId]);
   const ai = useMemo<AiBridge>(
     () => ({
@@ -55,7 +57,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
     const { room, leave } = getClient().enterRoom(`board:${boardId}`, {
       initialPresence: { cursor: null, sel: [] } as Presence,
       // Used only the very first time a room is created: seeds it from the saved snapshot.
-      initialStorage: { items: new LiveMap(snapshot.map((i) => [i.id, i as unknown as JsonObject])) } as never,
+      initialStorage: { items: new LiveMap(snapshot.map((i) => [i.id, i as unknown as JsonObject])), meta: new LiveObject({}) } as never,
     } as never) as unknown as { room: Room; leave: () => void };
     roomRef.current = room;
     let alive = true;
@@ -63,7 +65,11 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
     room
       .getStorage()
       .then(({ root }) => {
-        if (alive) setStore(new LiveStore(room, (root as unknown as { get(k: "items"): LiveMap<string, JsonObject> }).get("items")));
+        if (!alive) return;
+        const r = root as unknown as { get(k: string): unknown; set(k: string, v: unknown): void };
+        // rooms created before board settings existed get a meta object the first time an editor opens them
+        if (!r.get("meta") && !readonly) r.set("meta", new LiveObject({}));
+        setStore(new LiveStore(room, r.get("items") as LiveMap<string, JsonObject>, r.get("meta") as LiveObject<JsonObject> | undefined));
       })
       .catch((e) => setError(String(e?.message || e)));
 
@@ -71,7 +77,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
       const list: OtherUser[] = others.map((o) => {
         const p = o.presence as unknown as Presence;
         const info = (o.info ?? {}) as UserInfo;
-        return { connectionId: o.connectionId, name: info.name || "Guest", color: info.color || "#888", cursor: p?.cursor ?? null, sel: p?.sel ?? [] };
+        return { connectionId: o.connectionId, name: info.name || "Guest", color: info.color || "#888", cursor: p?.cursor ?? null, sel: p?.sel ?? [], laser: p?.laser ?? null };
       });
       engRef.current?.setOthers(list);
       setPeople(list);
@@ -125,6 +131,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
       if (!r) return;
       r.updatePresence((cursor === undefined ? { sel } : { cursor, sel }) as never);
     };
+    e.onLaser = (pts) => roomRef.current?.updatePresence({ laser: pts } as never);
   };
 
   if (error)
@@ -167,6 +174,20 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me }: Pr
         uploader={uploader}
         me={me}
         ai={ai}
+        onNewBoard={() => void createBoard()}
+        onDuplicateBoard={async () => {
+          // save the latest copy first so the duplicate is up to date
+          await fetch(`/api/boards/${boardId}/snapshot`, { method: "PUT", body: JSON.stringify({ items: store.list() }) }).catch(() => {});
+          await duplicateBoard(boardId);
+        }}
+        onDeleteBoard={
+          role === "owner"
+            ? async () => {
+                await deleteBoard(boardId);
+                router.push("/boards");
+              }
+            : undefined
+        }
         miroImport={async (board, token) => {
           const res = await fetch("/api/import/miro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board, token, target: boardId }) });
           if (!res.ok) throw new Error((await res.text()) || "Import failed");
