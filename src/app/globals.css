@@ -416,3 +416,4 @@ button.brand { background: none; border: 0; padding: 0; cursor: pointer; color: 
 .with-side .rail { left: 274px; }
 .dash-wrap > .dash { width: 100%; box-sizing: border-box; }
 .create-menu .m-item, .create-sub .m-item { width: 100%; }
+.create-sub .m-item span { display: inline-flex; align-items: center; gap: 8px; }
