@@ -10,10 +10,26 @@ const require = createRequire(import.meta.url);
 const { icons } = require("lucide");
 
 const n = (v) => +(+v).toFixed(2);
+/**
+ * Paths are joined into one, so a path that starts with a relative "m" would become relative to the
+ * previous path's end. Its first move is absolute (SVG rule): write it as "M", and keep any
+ * coordinate pairs that followed it as relative lines ("l").
+ */
+function absStart(d) {
+  const t = d.trim();
+  if (t[0] !== "m") return t;
+  const num = /^[\s,]*(-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?)/i;
+  let rest = t.slice(1);
+  const a = rest.match(num);
+  rest = rest.slice(a[0].length);
+  const b = rest.match(num);
+  rest = rest.slice(b[0].length).replace(/^[\s,]+/, "");
+  return `M${a[1]} ${b[1]}${/^[-.\d]/.test(rest) ? "l" : ""}${rest}`;
+}
 function el([tag, a]) {
   switch (tag) {
     case "path":
-      return a.d;
+      return absStart(a.d);
     case "circle": {
       const [cx, cy, r] = [n(a.cx), n(a.cy), n(a.r)];
       return `M${n(cx - r)} ${cy}a${r} ${r} 0 1 0 ${n(2 * r)} 0a${r} ${r} 0 1 0 ${n(-2 * r)} 0`;

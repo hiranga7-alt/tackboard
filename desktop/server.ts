@@ -29,7 +29,8 @@ const BOARDS = path.join(DATA, "boards");
 const IMAGES = path.join(DATA, "images");
 const TRASH = path.join(DATA, "trash");
 const VERSIONS = path.join(DATA, "versions");
-for (const d of [BOARDS, IMAGES, TRASH, VERSIONS]) fss.mkdirSync(d, { recursive: true });
+const TEMPLATES = path.join(DATA, "templates");
+for (const d of [BOARDS, IMAGES, TRASH, VERSIONS, TEMPLATES]) fss.mkdirSync(d, { recursive: true });
 
 function log(...a: unknown[]) {
   const line = `[${new Date().toISOString()}] ${a.map(String).join(" ")}`;
@@ -201,6 +202,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       const now = new Date().toISOString();
       const b: Board = { id: newId(), name: String(body.name || "Untitled board").slice(0, 120), createdAt: now, updatedAt: now, items: Array.isArray(body.items) ? body.items : [] };
       if (body.meta && typeof body.meta === "object") b.meta = body.meta;
+      if (typeof body.space === "string" && body.space.trim()) b.space = body.space.trim().slice(0, 60);
       await writeBoard(b);
       return send(res, 201, { id: b.id });
     }
@@ -242,6 +244,30 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         await fs.rename(boardFile(b.id), path.join(TRASH, `${b.id}-${Date.now()}.json`));
         return send(res, 200, { ok: true });
       }
+    }
+
+    // the person's own templates ("My templates")
+    if (p === "/api/templates" && req.method === "GET") {
+      const out = [];
+      for (const f of await fs.readdir(TEMPLATES)) {
+        if (!f.endsWith(".json")) continue;
+        try {
+          out.push(JSON.parse(await fs.readFile(path.join(TEMPLATES, f), "utf8")));
+        } catch {}
+      }
+      return send(res, 200, out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
+    }
+    if (p === "/api/templates" && req.method === "POST") {
+      const body = await readJson(req);
+      if (!Array.isArray(body.items) || !body.items.length) return send(res, 400, "There's nothing to save.");
+      const t = { id: newId(), name: String(body.name || "My template").slice(0, 80), items: body.items, createdAt: new Date().toISOString() };
+      await fs.writeFile(path.join(TEMPLATES, `${t.id}.json`), JSON.stringify(t));
+      return send(res, 201, { id: t.id });
+    }
+    const mt = p.match(/^\/api\/templates\/([A-Za-z0-9_-]+)$/);
+    if (mt && req.method === "DELETE") {
+      await fs.rm(path.join(TEMPLATES, `${mt[1]}.json`), { force: true });
+      return send(res, 200, { ok: true });
     }
 
     if (p === "/api/upload" && req.method === "POST") {

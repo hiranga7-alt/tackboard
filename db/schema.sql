@@ -77,3 +77,13 @@ CREATE TABLE IF NOT EXISTS "board_star" (
   "boardId" text NOT NULL REFERENCES "board"("id") ON DELETE CASCADE,
   PRIMARY KEY ("userId", "boardId")
 );
+
+-- Added in the "home page and templates" update. Safe to run again.
+CREATE TABLE IF NOT EXISTS "user_template" (
+  "id" text PRIMARY KEY,
+  "userId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "name" text NOT NULL,
+  "items" jsonb NOT NULL,
+  "createdAt" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "user_template_user_idx" ON "user_template" ("userId", "createdAt");

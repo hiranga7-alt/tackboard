@@ -6,8 +6,8 @@ import { Icon } from "./icons";
 import type { BoardMeta, BoardStatus } from "./types";
 import { STATUS } from "./Panels";
 
-export type Prefs = { wheel: "auto" | "zoom" | "pan"; snap: boolean; gridSnap: boolean; singleKeys: boolean; reduceMotion: boolean; precise: boolean; colorNames: boolean };
-export const DEFAULT_PREFS: Prefs = { wheel: "auto", snap: true, gridSnap: false, singleKeys: true, reduceMotion: false, precise: false, colorNames: false };
+export type Prefs = { wheel: "auto" | "zoom" | "pan"; snap: boolean; gridSnap: boolean; singleKeys: boolean; reduceMotion: boolean; precise: boolean; colorNames: boolean; aiBar: boolean; sidebar: boolean };
+export const DEFAULT_PREFS: Prefs = { wheel: "auto", snap: true, gridSnap: false, singleKeys: true, reduceMotion: false, precise: false, colorNames: false, aiBar: true, sidebar: false };
 const PREFS_KEY = "tackboard.prefs";
 export function loadPrefs(): Prefs {
   try {
@@ -198,6 +198,9 @@ export function BoardMenu(p: Props) {
                   <Item label="Zoom to selection" k="⇧ 2" disabled={!p.ui?.selCount} onClick={done(() => p.eng?.zoomToSelection())} />
                   <Item label="Zoom to 100%" onClick={done(() => p.eng?.zoomTo(1))} />
                   <Item label="Present frames" k="P" onClick={done(p.onPresent)} />
+                  <div className="m-sep" />
+                  <Toggle label="Boards sidebar" on={p.prefs.sidebar} set={(v) => pref("sidebar", v)} />
+                  <Toggle label="AI prompt bar" on={p.prefs.aiBar} set={(v) => pref("aiBar", v)} />
                 </>
               )}
               {sub === "prefs" && (

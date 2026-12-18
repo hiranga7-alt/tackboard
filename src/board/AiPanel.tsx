@@ -32,7 +32,7 @@ const IDEAS = [
   "Group the selected stickies into themes",
 ];
 
-export function AiPanel({ eng, ui, bridge, onClose }: { eng: BoardEngine | null; ui: UIState | null; bridge: AiBridge; onClose: () => void }) {
+export function AiPanel({ eng, ui, bridge, onClose, initialPrompt }: { eng: BoardEngine | null; ui: UIState | null; bridge: AiBridge; onClose: () => void; initialPrompt?: string | null }) {
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [provider, setProvider] = useState<Provider>("claude");
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -86,6 +86,16 @@ export function AiPanel({ eng, ui, bridge, onClose }: { eng: BoardEngine | null;
       inputRef.current?.focus();
     }
   };
+
+  // a prompt handed over from the home page or the prompt bar runs as soon as the assistant is ready
+  const sent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialPrompt || sent.current === initialPrompt || !status || !eng) return;
+    sent.current = initialPrompt;
+    if (status.providers.length) send(initialPrompt);
+    else setText(initialPrompt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPrompt, status, eng]);
 
   const scope = ui?.selCount ? `${ui.selCount} selected item${ui.selCount > 1 ? "s" : ""}` : "the whole board";
   const ready = !!status?.providers.length;
@@ -289,5 +299,58 @@ export function Sparkle({ size = 18 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" />
     </svg>
+  );
+}
+
+const STARTERS: [string, string][] = [
+  ["Map a process", "Flowchart of our customer onboarding process, from sign-up to first success"],
+  ["Brainstorm", "Brainstorm 12 ideas for "],
+  ["Plan a project", "Project plan with a kanban board, milestones and owners for "],
+  ["Mind map", "Mind map about "],
+  ["Network diagram", "Network diagram with internet, firewall, core switch, 2 access switches, servers and Wi-Fi"],
+];
+
+/** The "Where shall we start?" prompt bar at the bottom of the board. */
+export function AiBar({ onAsk, onHide }: { onAsk: (prompt: string) => void; onHide: () => void }) {
+  const [text, setText] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="aibar panel" role="search" aria-label="Ask AI">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) {
+            onAsk(text.trim());
+            setText("");
+          }
+        }}
+      >
+        <Sparkle />
+        <input ref={ref} className="aibar-in" placeholder="Where shall we start? Describe what to build…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Describe what the AI should build" />
+        <button className="btn pri sm" disabled={!text.trim()}>
+          Create
+        </button>
+        <button type="button" className="ib sm" onClick={onHide} aria-label="Hide prompt bar" title="Hide (turn back on in ⋮ → View)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </form>
+      <div className="aibar-chips">
+        {STARTERS.map(([label, p]) => (
+          <button
+            key={label}
+            className="chip"
+            onClick={() => {
+              setText(p);
+              ref.current?.focus();
+              setTimeout(() => ref.current?.setSelectionRange(p.length, p.length));
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

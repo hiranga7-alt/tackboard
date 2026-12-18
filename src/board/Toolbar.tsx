@@ -5,6 +5,7 @@ import type { BoardEngine, UIState } from "./engine";
 import { Icon } from "./icons";
 import { FRAME_PRESETS, HIGHLIGHT_COLORS, PALETTE, PEN_COLORS, type ShapeKind, type Tool } from "./types";
 import { FORMATS } from "./formats";
+import { fillIcons } from "./catalog";
 
 type Fly = "formats" | "line" | "shape" | "sticky" | "pen" | "frame" | "more" | null;
 
@@ -41,9 +42,10 @@ type ToolbarProps = {
   onPresent: () => void;
   onInserted?: (name: string) => void;
   onTalktrack?: () => void;
+  onAction?: (a: "engage" | "talktrack" | "embed") => void;
 };
 
-export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, onPresent, onInserted, onTalktrack }: ToolbarProps) {
+export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, onPresent, onInserted, onTalktrack, onAction }: ToolbarProps) {
   const [sub, setSub] = useState<string | null>(null);
   const [fly, setFly] = useState<Fly>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
@@ -142,7 +144,7 @@ export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, o
                     <button
                       key={f.id}
                       onClick={() => {
-                        eng?.insertCentered(f.build());
+                        fillIcons(f.build()).then((items) => eng?.insertCentered(items));
                         onInserted?.(f.name);
                         setFly(null);
                       }}
@@ -203,8 +205,9 @@ export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, o
                       setFly(null);
                       if (g.action === "ai") return onAi?.();
                       if (g.action === "mind") return eng?.setTool("mind");
+                      if (g.action === "engage" || g.action === "talktrack" || g.action === "embed") return onAction?.(g.action);
                       if (g.build) {
-                        eng?.insertCentered(g.build());
+                        fillIcons(g.build()).then((items) => eng?.insertCentered(items));
                         onInserted?.(g.name);
                       }
                     }}

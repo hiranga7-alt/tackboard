@@ -131,7 +131,11 @@ How it works: the request plus a compact JSON view of the board (or the selectio
 
 Selected items get a colour button with a 48-colour palette, a custom colour picker, recently used colours and an **opacity** slider (shapes, stickies, frames and mind nodes fade their fill and keep text readable; lines, drawings, text and images fade as a whole). Connector lines can carry a label: double-click a line to type one.
 
-**Templates** opens a searchable gallery with previews: retrospective, starfish retro, brainstorm, pros and cons, 5 Whys, fishbone, kanban, weekly plan, roadmap, timeline, Eisenhower matrix, sprint planning, meeting notes, OKRs, SWOT, lean canvas, business model canvas, impact/effort matrix, decision matrix, customer journey map, empathy map, user persona, user story map, flowchart, swimlane process, mind map, org chart and network diagram.
+**Templates** opens a gallery laid out like Miro's: *All templates*, *My templates*, eight use cases (meetings & workshops, ideation & brainstorming, research & design, agile workflows, strategy & planning, diagramming & mapping, presentations & slides, wireframing & prototyping), **Blueprints** and **Format templates** (prototypes, diagrams, tables, timelines, kanban, matrices, documents, slides). Search, sort by recommended or name, hover a card for *Use template* / *Preview*. Over 100 templates, from retros (4 Ls, sailboat, mad/sad/glad, start/stop/continue), standups, Crazy Eights, affinity and lotus diagrams, SCAMPER and six thinking hats to RACI, RAID, RICE, MoSCoW, risk matrix, PEST, five forces, stakeholder map, PI planning, value stream map, ERD, UML class and sequence, BPMN, sitemap, user flow, cloud architecture, slide layouts, pitch deck, and mobile, web and dashboard wireframes (the mobile one is click-through in present mode).
+
+- **My templates**: save the board (or the selection) as your own template; it's available on every board. On the web they're stored per account, on the desktop in the data folder.
+- **Blueprints** create a whole space of boards at once (project workspace, roadmap planning, UX research, scrum team, product discovery, go-to-market).
+- **Show when creating a board**: new blank boards open the gallery (turn it off with the checkbox).
 
 ## Engage, history and organising
 
@@ -142,10 +146,11 @@ Selected items get a colour button with a 48-colour palette, a custom colour pic
 - **Status** (In progress, In review, Approved, Archived) and **Details** (⋮ → Board).
 - **Prototype links**: select an item → Link → pick a frame or a web address. Ctrl+click follows a link; while presenting (Shift+P) a click does, so linked frames work as a clickable prototype (Formats → Prototype inserts a starter).
 - **Groups**: Ctrl+G / Ctrl+Shift+G; clicking one item selects its group.
-- **Boards page**: search, Starred, Shared with me, and Spaces (folders) in a sidebar.
+- **Home page**: a *Create* menu (Board · Format · Space from a blueprint or blank · Import · Explore templates), a "search or ask anything" box that finds boards or, with AI set up, builds a new board from what you type, *Start something new* with picks for your role (engineering, product, project management, design, agile coach), and *Jump back in* as a list (name, space, last opened, modified, owner) or grid. The sidebar has Home, Starred, Shared with me, Templates and Spaces.
+- **Inside a board**: a boards sidebar (button left of the board name) to jump between boards, an AI prompt bar ("Where shall we start?") with starter ideas (hide it from ⋮ → View), and *Embed a link or video* in Formats & flows (YouTube links show the thumbnail).
 - **Accessibility** (⋮ → Accessibility): precise selection, colour names on items (differentiate without colour), and an accessibility checker (low contrast, small text, unlabelled images and icons).
 
-> **Updating an existing web deployment:** run `db/schema.sql` again in the Neon SQL editor (it's safe to re-run). It adds the `board_version` and `board_star` tables and the board `space` column.
+> **Updating an existing web deployment:** run `db/schema.sql` again in the Neon SQL editor (it's safe to re-run). It adds the `board_version`, `board_star` and `user_template` tables and the board `space` column.
 
 ## Importing from Miro
 
@@ -161,6 +166,19 @@ Selected items get a colour button with a 48-colour palette, a custom colour pic
 After the import a report lists what came across, what was approximated (for example how elbow connectors bend between their end points) and anything Miro's API doesn't expose (such as Miro tables). Tick *keep Miro's raw data* to download exactly what Miro returned, which is useful for reporting a difference. The token is used for that request only and is never stored.
 
 **From a `.rtb` backup (images only).** *Import / Export → Miro backup (.rtb)*, or drop the file on the board. A `.rtb` file is a zip archive, but Miro **encrypts** the board layout inside it (`canvas.json`), so it can't be read by other apps. Tackboard brings in what isn't encrypted: the board's name and every embedded image, laid out in a grid inside a frame. For everything else, use the board-link import.
+
+## Importing from other tools
+
+*Create → Import* on the home page:
+
+| From | What to export there | What comes across |
+| --- | --- | --- |
+| Visio | the `.vsdx` (or older `.vdx`) file | shapes matched to the nearest Tackboard shape, text, fills, borders, rotation, groups, connectors glued to their shapes, pictures; each page becomes a frame |
+| Lucidchart | *File → Export → Visio (VSDX)* (best), or CSV | as for Visio; the CSV gives notes and lines |
+| OmniGraffle | *File → Export → Visio* | as for Visio |
+| Lucidspark, Mural | *Export → CSV* | sticky notes with text and colour, grouped into frames by area; lines when the export has them. CSV has no positions, so notes are laid out in a grid |
+| Conceptboard | export the board as an image | the picture (Conceptboard has no editable export format) |
+| Images, Tackboard `.json`, Miro `.rtb` | | as described above |
 
 ## Where data lives
 

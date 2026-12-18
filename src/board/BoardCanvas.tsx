@@ -12,12 +12,13 @@ import type { Store } from "./store";
 import { Toolbar } from "./Toolbar";
 import { SHAPES, type Item, type ShapeKind } from "./types";
 import { ColorPicker } from "./ColorPicker";
-import { AiPanel, Sparkle, type AiBridge } from "./AiPanel";
+import { AiBar, AiPanel, Sparkle, type AiBridge } from "./AiPanel";
+import { BoardsSidebar, EmbedModal } from "./Extras";
 import { TemplateGallery } from "./TemplateGallery";
-import { ShapesPanel } from "./ShapesPanel";
+import { loadIcons, ShapesPanel } from "./ShapesPanel";
 import { BoardMenu, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./BoardMenu";
 import { CommandPalette, FindBar, Presenter, type Command } from "./Overlays";
-import { TEMPLATES } from "./templates";
+import { TEMPLATES, fillIcons, takeNew, showOnNew, takePendingPrompt, type Blueprint, type TemplateStore } from "./catalog";
 import { TalktrackRecorder, VideoPlayer, type MediaUploader } from "./Talktrack";
 import { A11yPanel, CatchUpPanel, DetailsModal, EngagePanel, EngageStrip, HistoryPanel, LinkPopover, STATUS, changesSince, rememberSeen, type HistoryBridge } from "./Panels";
 import { FORMATS } from "./formats";
@@ -53,11 +54,18 @@ type Props = {
   /** Uploads Talktrack recordings (video). */
   mediaUploader?: MediaUploader;
   info?: { owner?: string; created?: string; updated?: string; location?: string };
+  /** The person's own saved templates. */
+  templates?: TemplateStore;
+  /** Makes a space of boards from a blueprint. */
+  onBlueprint?: (bp: Blueprint) => void;
+  /** Lists other boards for the side panel. */
+  boards?: BoardsNav;
 };
+export type BoardsNav = { list(): Promise<{ id: string; name: string; starred?: boolean; space?: string | null }[]>; href(id: string): string; home: string };
 
-type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y";
+type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y" | "embed";
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader }: Props) {
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader, templates, onBlueprint, boards }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
@@ -88,6 +96,31 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     savePrefs(p);
   };
   useEffect(() => setPrefsState(loadPrefs()), []);
+  const [aiPrompt, setAiPrompt] = useState<string | null>(null);
+  // icons placed by older versions may carry a mis-drawn outline: refresh them from the library
+  useEffect(() => {
+    if (readonly || !store.list().some((i) => i.type === "icon" && i.icon)) return;
+    loadIcons().then((lib) => {
+      const fix = store.list().flatMap((i) => {
+        const at = i.type === "icon" && i.icon ? lib.names[i.icon] : undefined;
+        return at !== undefined && lib.paths[at] !== i.d ? [{ ...i, d: lib.paths[at] }] : [];
+      });
+      if (fix.length) store.set(fix);
+    }, () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store]);
+  // a brand-new board opens the template gallery (or runs the prompt typed on the home page)
+  useEffect(() => {
+    if (!boardKey || readonly) return;
+    const p = takePendingPrompt(boardKey);
+    if (p && ai) {
+      setAiPrompt(p);
+      setAiOpen(true);
+      return;
+    }
+    if (takeNew(boardKey) && showOnNew() && store.list().length === 0) setModal("templates");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!eng) return;
     eng.prefs = { wheel: prefs.wheel, snap: prefs.snap, gridSnap: prefs.gridSnap, singleKeys: prefs.singleKeys, precise: prefs.precise, colorNames: prefs.colorNames };
@@ -287,8 +320,8 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     if (!eng.frames().length) return setToast("Add frames first: each frame becomes a slide (Formats → Slides).");
     setPresenting(true);
   }
-  const insert = (items: Item[], label: string) => {
-    eng?.insertCentered(items);
+  const insert = async (items: Item[], label: string) => {
+    eng?.insertCentered(await fillIcons(items));
     setToast(`Added ${label}. Ctrl+Z removes it.`);
   };
   const commands: Command[] = !eng
@@ -301,10 +334,13 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           ] as const
         ).map(([t, l, k]) => ({ id: `tool-${t}`, label: l, group: "Tools", k, run: () => eng.setTool(t) })),
         ...FORMATS.flatMap((g) => (g.items ? g.items.map((f) => ({ id: `fmt-${f.id}`, label: f.name, group: `Insert · ${g.name}`, run: () => insert(f.build(), f.name) })) : g.build ? [{ id: `fmt-${g.id}`, label: g.name, group: "Insert", run: () => insert(g.build!(), g.name) }] : [])),
-        ...TEMPLATES.map((t) => ({ id: `tpl-${t.id}`, label: t.name, group: `Template · ${t.category}`, run: () => insert(t.build(), t.name) })),
+        ...TEMPLATES.map((t) => ({ id: `tpl-${t.id}`, label: t.name, group: `Template · ${t.category}`, run: () => void insert(t.build(), t.name) })),
         { id: "shapes", label: "Shapes and icons library", group: "Insert", run: () => setShapesOpen(true) },
         { id: "upload", label: "Upload image", group: "Insert", run: () => imgInput.current?.click() },
         { id: "templates", label: "Browse templates", group: "Insert", run: () => setModal("templates") },
+        { id: "embed", label: "Embed a link or video", group: "Insert", run: () => setModal("embed") },
+        { id: "aibar", label: `${prefs.aiBar ? "Hide" : "Show"} AI prompt bar`, group: "View", run: () => setPrefs({ ...prefs, aiBar: !prefs.aiBar }) },
+        ...(boards ? [{ id: "sidebar", label: `${prefs.sidebar ? "Hide" : "Show"} boards sidebar`, group: "View", run: () => setPrefs({ ...prefs, sidebar: !prefs.sidebar }) }] : []),
         ...(ai ? [{ id: "ai", label: "AI assistant", group: "Create", run: () => setAiOpen(true) }] : []),
         { id: "find", label: "Find on board", group: "Edit", k: "Ctrl F", run: () => setFindOpen(true) },
         { id: "undo", label: "Undo", group: "Edit", k: "Ctrl Z", run: () => eng.undo() },
@@ -337,7 +373,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const ln = ui?.selLine;
 
   return (
-    <div className={"board-root" + (presenting ? " presenting" : "")}>
+    <div className={"board-root" + (presenting ? " presenting" : "") + (boards && prefs.sidebar && !presenting ? " with-side" : "")}>
       <div ref={wrapRef} className="board">
         <canvas ref={canvasRef} className="board-canvas" />
         <textarea ref={edRef} className="board-ed" spellCheck={false} aria-label="Edit text" />
@@ -345,6 +381,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
 
       <header className="topbar">
         <div className="bar panel">
+          {boards && (
+            <button className={"ib" + (prefs.sidebar ? " on" : "")} onClick={() => setPrefs({ ...prefs, sidebar: !prefs.sidebar })} aria-pressed={prefs.sidebar} title="Boards sidebar" aria-label="Boards sidebar">
+              <Icon name="sidebar" />
+            </button>
+          )}
           {left}
           <input
             className="name"
@@ -450,6 +491,12 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           onPresent={startPresent}
           onInserted={(n) => setToast(`Added ${n}. Ctrl+Z removes it.`)}
           onTalktrack={mediaUploader ? () => setRecording(true) : undefined}
+          onAction={(a) => {
+            if (a === "engage") setModal("engage");
+            else if (a === "embed") setModal("embed");
+            else if (mediaUploader) setRecording(true);
+            else setToast("Talktrack needs file storage, which isn't set up for this board.");
+          }}
         />
       )}
       {readonly && (
@@ -522,7 +569,31 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       {playing && <VideoPlayer it={playing} onClose={() => setPlaying(null)} />}
       {cmdOpen && <CommandPalette commands={commands} onClose={() => setCmdOpen(false)} />}
       {presenting && eng && <Presenter eng={eng} jumpTo={presentJump} onClose={() => (setPresenting(false), setPresentJump(null))} />}
-      {aiOpen && ai && !readonly && <AiPanel eng={eng} ui={ui} bridge={ai} onClose={() => setAiOpen(false)} />}
+      {aiOpen && ai && !readonly && (
+        <AiPanel
+          eng={eng}
+          ui={ui}
+          bridge={ai}
+          initialPrompt={aiPrompt}
+          onClose={() => {
+            setAiOpen(false);
+            setAiPrompt(null);
+          }}
+        />
+      )}
+      {!aiOpen && ai && !readonly && !presenting && prefs.aiBar && !showCtx && !ui?.editing && (
+        <AiBar
+          onAsk={(p) => {
+            setAiPrompt(p);
+            setAiOpen(true);
+          }}
+          onHide={() => {
+            setPrefs({ ...prefs, aiBar: false });
+            setToast("Prompt bar hidden. Turn it back on in ⋮ → View.");
+          }}
+        />
+      )}
+      {boards && prefs.sidebar && !presenting && <BoardsSidebar nav={boards} current={boardKey} onClose={() => setPrefs({ ...prefs, sidebar: false })} />}
       <input ref={imgInput} type="file" accept="image/*" multiple hidden onChange={(e) => (addImages([...(e.target.files ?? [])]), (e.target.value = ""))} />
       <input ref={rtbInput} type="file" accept=".rtb" hidden onChange={(e) => (e.target.files?.[0] && runRtb(e.target.files[0]), (e.target.value = ""))} />
 
@@ -672,10 +743,27 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       {modal === "templates" && (
         <TemplateGallery
           onClose={() => setModal(null)}
-          onPick={(t) => {
-            eng?.insertCentered(t.build());
+          store={templates}
+          onBlueprint={onBlueprint}
+          current={() => {
+            const sel = eng?.selected() ?? [];
+            return { items: sel.length ? sel : store.list(), selection: sel.length > 0 };
+          }}
+          onPick={(items, label) => {
+            eng?.insertCentered(items);
             setModal(null);
-            setToast(`Added "${t.name}". Ctrl+Z removes it.`);
+            setToast(`Added "${label}". Ctrl+Z removes it.`);
+          }}
+        />
+      )}
+      {modal === "embed" && (
+        <EmbedModal
+          Modal={Modal}
+          onClose={() => setModal(null)}
+          onAdd={async (items) => {
+            eng?.insertCentered(await fillIcons(items));
+            setModal(null);
+            setToast("Embedded. Ctrl+click the card to open it.");
           }}
         />
       )}

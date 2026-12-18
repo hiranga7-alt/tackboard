@@ -96,3 +96,12 @@ export const boardStars = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.boardId] })],
 );
+
+/** A user's own saved templates ("My templates"). */
+export const userTemplates = pgTable("user_template", {
+  id: text("id").primaryKey(),
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  items: jsonb("items").$type<unknown[]>().notNull(),
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+});

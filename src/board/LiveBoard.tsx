@@ -4,7 +4,9 @@ import { createClient, LiveMap, LiveObject, type JsonObject, type Room } from "@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createBoard, deleteBoard, duplicateBoard, renameBoard } from "@/app/actions";
+import { deleteBoard, duplicateBoard, renameBoard } from "@/app/actions";
+import { createBoardWith, deleteTemplate, listBoards, listTemplates, saveTemplate } from "@/app/home-actions";
+import { blueprintBoards, markNew, touchOpened, type TemplateStore } from "./catalog";
 import { BoardCanvas } from "./BoardCanvas";
 import type { BoardEngine } from "./engine";
 import { Icon } from "./icons";
@@ -158,6 +160,10 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
     e.onLaser = (pts) => roomRef.current?.updatePresence({ laser: pts } as never);
   };
 
+  const templates = useMemo<TemplateStore>(() => ({ list: () => listTemplates(), save: (n, items) => saveTemplate(n, items), remove: (id) => deleteTemplate(id) }), []);
+  const nav = useMemo(() => ({ list: () => listBoards(), href: (id: string) => `/b/${id}`, home: "/boards" }), []);
+  useEffect(() => touchOpened(boardId), [boardId]);
+
   if (error)
     return (
       <div className="center-page">
@@ -217,7 +223,19 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
               }
         }
         ai={ai}
-        onNewBoard={() => void createBoard()}
+        onNewBoard={async () => {
+          const id = await createBoardWith({ name: "Untitled board" });
+          markNew(id);
+          router.push(`/b/${id}`);
+        }}
+        templates={templates}
+        boards={nav}
+        onBlueprint={async (bp) => {
+          const made = await blueprintBoards(bp);
+          let first = "";
+          for (const b of made) first ||= await createBoardWith({ name: b.name, items: b.items, space: bp.name });
+          router.push(`/b/${first}`);
+        }}
         onDuplicateBoard={async () => {
           // save the latest copy first so the duplicate is up to date
           await fetch(`/api/boards/${boardId}/snapshot`, { method: "PUT", body: JSON.stringify({ items: store.list() }) }).catch(() => {});

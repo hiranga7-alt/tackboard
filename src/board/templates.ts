@@ -2,8 +2,8 @@ import type { Item, ShapeKind } from "./types";
 
 /** Ready-made boards. Coordinates are relative; they're placed beside existing content. */
 
-export type Category = "Workshops" | "Planning" | "Strategy" | "Research & UX" | "Diagrams";
-export type Template = { id: string; name: string; desc: string; category: Category; build: () => Item[] };
+import type { Category, Template } from "./templates2";
+export type { Category, Template };
 
 /* ---------- builders ---------- */
 let n = 0;
@@ -50,7 +50,7 @@ export const TEMPLATES: Template[] = [
     id: "retro",
     name: "Retrospective",
     desc: "Went well, to improve, action items",
-    category: "Workshops",
+    category: "Meetings & workshops",
     build: () => {
       const cols: [string, string][] = [
         ["Went well", P.green],
@@ -64,7 +64,7 @@ export const TEMPLATES: Template[] = [
     id: "starfish",
     name: "Starfish retro",
     desc: "Keep, more of, less of, stop, start",
-    category: "Workshops",
+    category: "Meetings & workshops",
     build: () => {
       const cols: [string, string][] = [
         ["Keep doing", P.green],
@@ -80,7 +80,7 @@ export const TEMPLATES: Template[] = [
     id: "brainstorm",
     name: "Brainstorm",
     desc: "A question in the middle, ideas around it",
-    category: "Workshops",
+    category: "Meetings & workshops",
     build: () => {
       const q = shape(380, 260, 300, 140, "round", "How might we…?", P.lemon, { fs: 24 });
       const spots: [number, number, string][] = [
@@ -93,7 +93,7 @@ export const TEMPLATES: Template[] = [
     id: "proscons",
     name: "Pros and cons",
     desc: "Weigh up one decision",
-    category: "Workshops",
+    category: "Meetings & workshops",
     build: () => [
       text(0, 0, 820, "Decision: ", { fs: 28 }),
       ...panel(0, 70, 400, 460, "Pros", "", P.green),
@@ -106,7 +106,7 @@ export const TEMPLATES: Template[] = [
     id: "5whys",
     name: "5 Whys",
     desc: "Dig from a problem to its root cause",
-    category: "Workshops",
+    category: "Meetings & workshops",
     build: () => {
       const prob = shape(0, 0, 220, 90, "round", "Problem", P.pink, { fs: 18 });
       const whys = [1, 2, 3, 4, 5].map((k) => shape(300 * k, 0, 220, 90, "round", `Why? ${k}`, k === 5 ? P.yellow : "#ffffff"));
@@ -118,7 +118,7 @@ export const TEMPLATES: Template[] = [
     id: "fishbone",
     name: "Fishbone (cause and effect)",
     desc: "Group causes of a problem into 6 categories",
-    category: "Workshops",
+    category: "Meetings & workshops",
     build: () => {
       const head = shape(1100, 230, 200, 100, "round", "Problem", P.pink, { fs: 18 });
       const tail = shape(0, 265, 20, 30, "rect", "", "ink");
@@ -141,7 +141,7 @@ export const TEMPLATES: Template[] = [
     id: "kanban",
     name: "Kanban",
     desc: "Backlog, to do, doing, done",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () =>
       ["Backlog", "To do", "Doing", "Done"].flatMap((t, i) => [frame(i * 280, 0, 250, 680, t, P.grey), sticky(i * 280 + 45, 30, i === 0 ? "New task" : "", [P.grey, P.blue, P.yellow, P.green][i])]),
   },
@@ -149,14 +149,14 @@ export const TEMPLATES: Template[] = [
     id: "week",
     name: "Weekly plan",
     desc: "Monday to Friday columns",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => ["Mon", "Tue", "Wed", "Thu", "Fri"].flatMap((d, i) => [frame(i * 220, 0, 200, 520, d, P.grey), sticky(i * 220 + 20, 20, "", P.yellow)]),
   },
   {
     id: "roadmap",
     name: "Roadmap",
     desc: "Four quarters across three workstreams",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => {
       const qs = ["Q1", "Q2", "Q3", "Q4"],
         lanes: [string, string][] = [
@@ -177,7 +177,7 @@ export const TEMPLATES: Template[] = [
     id: "timeline",
     name: "Timeline",
     desc: "Milestones along a line",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => {
       const dots = [0, 1, 2, 3, 4].map((i) => shape(i * 260, 200, 24, 24, "ellipse", "", "#2f5bff"));
       const out: Item[] = [...dots];
@@ -193,7 +193,7 @@ export const TEMPLATES: Template[] = [
     id: "eisenhower",
     name: "Eisenhower matrix",
     desc: "Urgent vs important: do, plan, delegate, drop",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => [
       text(220, 0, 400, "Urgent", { fs: 18, color: "#6b6b70" }),
       text(640, 0, 400, "Not urgent", { fs: 18, color: "#6b6b70" }),
@@ -209,7 +209,7 @@ export const TEMPLATES: Template[] = [
     id: "sprint",
     name: "Sprint planning",
     desc: "Goal, capacity, committed stories, risks",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => [
       frame(0, 0, 1240, 640, "Sprint planning"),
       ...panel(30, 30, 380, 180, "Sprint goal", "One sentence everyone can repeat", P.yellow),
@@ -224,7 +224,7 @@ export const TEMPLATES: Template[] = [
     id: "meeting",
     name: "Meeting notes",
     desc: "Agenda, notes, decisions, action items",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => [
       frame(0, 0, 900, 700, "Meeting"),
       text(30, 20, 840, "Meeting title · date", { fs: 28 }),
@@ -238,7 +238,7 @@ export const TEMPLATES: Template[] = [
     id: "okr",
     name: "OKRs",
     desc: "One objective with three key results",
-    category: "Planning",
+    category: "Strategy & planning",
     build: () => {
       const o = shape(0, 140, 260, 120, "round", "Objective", P.yellow, { fs: 20 });
       const krs = [0, 1, 2].map((i) => shape(380, i * 140, 280, 100, "round", `Key result ${i + 1}\n0% → 100%`, P.blue));
@@ -251,7 +251,7 @@ export const TEMPLATES: Template[] = [
     id: "swot",
     name: "SWOT analysis",
     desc: "Strengths, weaknesses, opportunities, threats",
-    category: "Strategy",
+    category: "Strategy & planning",
     build: () =>
       (
         [
@@ -266,7 +266,7 @@ export const TEMPLATES: Template[] = [
     id: "lean",
     name: "Lean canvas",
     desc: "One-page business plan for a new idea",
-    category: "Strategy",
+    category: "Strategy & planning",
     build: () => {
       const W = 240,
         H = 260;
@@ -287,7 +287,7 @@ export const TEMPLATES: Template[] = [
     id: "bmc",
     name: "Business model canvas",
     desc: "The nine building blocks of a business",
-    category: "Strategy",
+    category: "Strategy & planning",
     build: () => {
       const W = 240,
         H = 260;
@@ -308,7 +308,7 @@ export const TEMPLATES: Template[] = [
     id: "impact",
     name: "Impact / effort matrix",
     desc: "Prioritise ideas: quick wins first",
-    category: "Strategy",
+    category: "Strategy & planning",
     build: () => [
       text(0, 380, 160, "Impact ↑", { fs: 18, color: "#6b6b70" }),
       text(560, 860, 300, "Effort →", { fs: 18, color: "#6b6b70" }),
@@ -322,7 +322,7 @@ export const TEMPLATES: Template[] = [
     id: "decision",
     name: "Decision matrix",
     desc: "Score options against weighted criteria",
-    category: "Strategy",
+    category: "Strategy & planning",
     build: () => {
       const crit = ["Cost", "Speed", "Risk", "Fit", "Total"],
         opts = ["Option A", "Option B", "Option C"];
@@ -341,7 +341,7 @@ export const TEMPLATES: Template[] = [
     id: "journey",
     name: "Customer journey map",
     desc: "Stages × actions, thoughts, feelings, opportunities",
-    category: "Research & UX",
+    category: "Research & design",
     build: () => {
       const stages = ["Discover", "Consider", "Buy", "Use", "Recommend"],
         rows: [string, string][] = [
@@ -363,7 +363,7 @@ export const TEMPLATES: Template[] = [
     id: "empathy",
     name: "Empathy map",
     desc: "What they say, think, do and feel",
-    category: "Research & UX",
+    category: "Research & design",
     build: () => [
       ...panel(0, 0, 440, 360, "Says", "Quotes from interviews", P.sky),
       ...panel(460, 0, 440, 360, "Thinks", "What occupies their mind?", P.purple),
@@ -376,7 +376,7 @@ export const TEMPLATES: Template[] = [
     id: "persona",
     name: "User persona",
     desc: "Who they are, goals, frustrations",
-    category: "Research & UX",
+    category: "Research & design",
     build: () => [
       frame(0, 0, 900, 620, "Persona"),
       shape(30, 30, 160, 160, "ellipse", "Photo", P.grey),
@@ -391,7 +391,7 @@ export const TEMPLATES: Template[] = [
     id: "storymap",
     name: "User story map",
     desc: "Activities, steps and stories by release",
-    category: "Research & UX",
+    category: "Research & design",
     build: () => {
       const acts = ["Sign up", "Set up", "Use daily", "Share"];
       const out: Item[] = [];
@@ -410,7 +410,7 @@ export const TEMPLATES: Template[] = [
     id: "flow",
     name: "Flowchart",
     desc: "Start, steps, a decision and two outcomes",
-    category: "Diagrams",
+    category: "Diagramming & mapping",
     build: () => {
       const s = shape(0, 40, 160, 70, "ellipse", "Start", P.green);
       const a = shape(240, 40, 180, 70, "round", "Do the thing", P.blue);
@@ -425,7 +425,7 @@ export const TEMPLATES: Template[] = [
     id: "swimlane",
     name: "Swimlane process",
     desc: "Who does what, step by step",
-    category: "Diagrams",
+    category: "Diagramming & mapping",
     build: () => {
       const lanes: [string, string][] = [
         ["Customer", P.sky],
@@ -449,7 +449,7 @@ export const TEMPLATES: Template[] = [
     id: "mind",
     name: "Mind map",
     desc: "A central idea with four branches",
-    category: "Diagrams",
+    category: "Diagramming & mapping",
     build: () => {
       const root = mind(0, 160, "Central idea", P.yellow, 200, 64, 20);
       const kids = ["Goals", "People", "Risks", "Next steps"].map((t, i) => mind(300, i * 90, t, [P.blue, P.green, P.pink, P.purple][i]));
@@ -460,7 +460,7 @@ export const TEMPLATES: Template[] = [
     id: "org",
     name: "Org chart",
     desc: "Teams and reporting lines",
-    category: "Diagrams",
+    category: "Diagramming & mapping",
     build: () => {
       const ceo = shape(460, 0, 200, 80, "round", "CEO\nName", P.yellow);
       const heads = ["Product", "Engineering", "Sales"].map((t, i) => shape(100 + i * 360, 160, 200, 80, "round", `Head of ${t}\nName`, P.blue));
@@ -478,7 +478,7 @@ export const TEMPLATES: Template[] = [
     id: "network",
     name: "Network diagram",
     desc: "Internet, firewall, switches, servers and clients",
-    category: "Diagrams",
+    category: "Diagramming & mapping",
     build: () => {
       const inet = shape(470, 0, 200, 90, "ellipse", "Internet", P.sky);
       const fw = shape(480, 160, 180, 70, "rect", "Firewall", P.pink);
@@ -503,4 +503,3 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
-export const CATEGORIES: Category[] = ["Workshops", "Planning", "Strategy", "Research & UX", "Diagrams"];
