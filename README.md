@@ -99,13 +99,20 @@ For local OAuth, register `http://localhost:3000/api/auth/callback/github` (or `
 | `BLOB_READ_WRITE_TOKEN` | optional | Stores uploaded and imported images in Vercel Blob |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | optional | Turns on the AI assistant (Claude / ChatGPT) |
 | `ANTHROPIC_MODEL` / `OPENAI_MODEL` / `AI_REQUESTS_PER_HOUR` | optional | Model overrides and a per-person hourly limit |
+| `AUTH_MICROSOFT_ENTRA_ID_ID` / `_SECRET` / `_ISSUER` | optional | Microsoft 365 (Entra ID) single sign-on. Issuer: `https://login.microsoftonline.com/<tenant-id>/v2.0` |
+| `AUTH_GOOGLE_HD` | optional | Limits Google sign-in to one Google Workspace domain (e.g. `acme.com`) |
+| `ALLOWED_EMAIL_DOMAINS` | optional | Only these email domains can sign in, whatever the provider (comma-separated) |
+| `ADMIN_EMAILS` | optional | People who can open `/admin` (comma-separated) |
+| `NEXT_PUBLIC_TURN_URL` / `_USERNAME` / `_CREDENTIAL` | optional | A TURN relay for calls on strict company networks |
 
 ## How sharing works
 
 - **Owner** creates the board. Only the owner manages sharing and can delete the board.
-- **Invite by email**: adds the address as *Can edit* or *Can view*. The person gets access when they sign in with that email, using any provider. If Resend is set up, they also get an email.
-- **Share link**: off, *anyone signed in with the link can view*, or *…can edit*. Opening the link adds the person as a member. **Reset** makes a new link; turning the link **off** also removes people who joined through it.
-- Viewers can pan, zoom, select and export, but not change anything. This is enforced by Liveblocks room permissions, not just the UI.
+- **Invite by email**: adds the address as *Can edit*, *Can comment* or *Can view*. The person gets access when they sign in with that email, using any provider. If Resend is set up, they also get an email.
+- **Share link**: off, or anyone signed in with the link can *view*, *comment* or *edit*. Opening the link adds the person as a member. **Reset** makes a new link; turning the link **off** also removes people who joined through it. Under *Password and expiry* you can require a password and set a date when the link stops working.
+- Viewers can pan, zoom, select and export, but not change anything. Commenters can also add comments, replies and reactions. This is enforced on the server (Liveblocks room permissions, and comments from commenters are checked and written by the server), not just in the UI.
+- **Slack / Microsoft Teams**: in the share dialog, paste an incoming-webhook address to post comments, mentions and edits to a channel.
+- **Notifications**: the bell shows mentions, invites and comments on your boards; with Resend set up they're emailed too. *⋮ → Board → Activity* lists what happened on a board.
 
 ## Toolbar
 
@@ -150,7 +157,7 @@ Selected items get a colour button with a 48-colour palette, a custom colour pic
 - **Inside a board**: a boards sidebar (button left of the board name) to jump between boards, an AI prompt bar ("Where shall we start?") with starter ideas (hide it from ⋮ → View), and *Embed a link or video* in Formats & flows (YouTube links show the thumbnail).
 - **Accessibility** (⋮ → Accessibility): precise selection, colour names on items (differentiate without colour), and an accessibility checker (low contrast, small text, unlabelled images and icons).
 
-> **Updating an existing web deployment:** run `db/schema.sql` again in the Neon SQL editor (it's safe to re-run). It adds the `board_version`, `board_star` and `user_template` tables and the board `space` column.
+> **Updating an existing web deployment:** run `db/schema.sql` again in the Neon SQL editor (it's safe to re-run). It adds the newer tables (`board_version`, `board_star`, `user_template`, `notification`, `activity`, `api_token`) and columns.
 
 ## Importing from Miro
 
@@ -221,6 +228,43 @@ db/schema.sql                 Tables for Neon
 
 `V` select · `H` hand (or hold Space) · `N` sticky · `T` text · `S` shapes · `C` connection line · `P` pen · `I` highlighter · `E` eraser · `K` comment · `F` frame · `M` mind map · `Enter`/double-click edit · `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo · `Ctrl+D` duplicate · `Ctrl+C`/`V` copy/paste · `Delete` · arrows nudge · `Shift+1` fit · `+`/`-` zoom.
 
+## Diagrams, data and layers
+
+- **Smart connectors**: elbow connectors route around shapes instead of through them, and keep their attachment points.
+- **Lock** (🔓 in the selection bar, or Ctrl+Shift+L): locked items can't be moved, resized, edited or deleted; dragging from one draws a selection box instead.
+- **Layers** (⋯ → Manage layers, or Ctrl+K → Layers): new items go on the highlighted layer; hide a layer to declutter or lock it. ⋯ → Move to layer moves the selection.
+- **Data fields** (Data in the selection bar): IP address, VLAN, model, owner… on any item, optionally shown under it. *Import / Export → Data / inventory (.csv)* exports every item's fields for a spreadsheet; *Update data from CSV* reads them back (matched by Id or Label).
+- **Tidy up** (⋯ with several items selected, or Ctrl+K → Tidy up): auto-layout top-to-bottom or left-to-right; frames move with their contents.
+- **Diagram from code** (Formats & flows, or Import / Export): paste Mermaid (flowchart, sequence diagram, mind map) or PlantUML (sequence, component, use case) and get editable shapes and connectors.
+
+## Comments, reactions and facilitation
+
+- **Comments** (💬 in the top bar): threads with replies, **@mentions** (with suggestions), resolve/reopen, and a filter for open or resolved threads. Resolved comments are hidden on the board unless you choose to show them.
+- **Reactions** (🙂 in the selection bar) and **stamps** (Engage panel).
+- **Private mode** (Engage panel): everything people add is hidden from others until you reveal it.
+- **Bring everyone to you** (Engage panel, web): everyone's view follows yours until you stop or they stop following.
+- **Calls** (web): 📞 bottom-left starts an audio or video call with the people on the board, browser to browser, for small groups (about 6).
+
+## Export and live embeds
+
+Export as PNG, JPG, PDF, **SVG**, **Visio (.vsdx)**, **frames as PDF pages** or **frames as PNG images (.zip)**, or a board file. Embedded links to Figma, Google Docs / Sheets / Slides / Drive, YouTube, Vimeo, Loom, Miro and Microsoft 365 get **▶ Preview**, a live view over the board.
+
+## Phones, tablets and installing
+
+The board works with touch: one finger pans (or moves what you touch), two fingers zoom, double-tap edits. With an Apple Pencil or stylus, strokes follow pen pressure and fingers never draw (palm rejection). In a browser, use *Install* / *Add to Home Screen* to install Tackboard as an app.
+
+## Desktop backups and sync
+
+*Backups & sync* on the desktop home page:
+
+- A backup zip is made automatically once a day and kept for 14 days (`backups` in the data folder); *Back up now* makes one any time. Recordings aren't included in daily backups.
+- *Export everything* downloads all boards, templates, pictures and recordings as one zip; *Restore from a file* adds boards from a backup or export without overwriting anything.
+- *Sync with the Tackboard website*: on the website open **Settings → Desktop app sync**, create a token, and paste the website address and token in the desktop app. *Upload all my boards* puts them in your account (the same desktop board always updates the same web board, and pictures are uploaded once); *Download* brings a web board to the desktop (the previous version stays in its history).
+
+## Admin
+
+People listed in `ADMIN_EMAILS` get **/admin**: number of people, active people and boards this week, activity per day for 30 days, busiest boards, new boards per week, a searchable list of people (joined, boards, last active) with **Turn off / Turn on** for accounts, a CSV download, and an overview of which sign-in options and integrations are set up. For company-only sign-in, set `ALLOWED_EMAIL_DOMAINS`, and optionally Microsoft single sign-on or `AUTH_GOOGLE_HD`.
+
 ## Ideas for next steps
 
-Comment threads with @mentions, version history from snapshots, SVG export, a minimap, and voting/timers for workshops.
+A minimap, more stencil libraries, and two-way automatic sync between the desktop app and the website.
