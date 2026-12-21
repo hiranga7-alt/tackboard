@@ -84,7 +84,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <ol className="small">
             {top.map((b) => (
               <li key={b.id}>
-                <Link href={`/b/${b.id}`}>{b.name}</Link> <span className="muted">· {b.n}</span>
+                <Link href={`/b/${b.id}`} translate="no">{b.name}</Link> <span className="muted">· {b.n}</span>
               </li>
             ))}
             {!top.length && <li className="muted">No activity yet.</li>}

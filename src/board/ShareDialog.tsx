@@ -76,7 +76,7 @@ export function ShareDialog({ boardId, onClose }: { boardId: string; onClose: ()
             {s.members.map((m) => (
               <li key={m.email}>
                 <span className="grow">
-                  {m.email}
+                  <span translate="no">{m.email}</span>
                   {m.via === "link" && <small className="muted"> · joined by link</small>}
                 </span>
                 <select className="field" value={m.role} onChange={(e) => run(() => setMemberRole(boardId, m.email, e.target.value as MemberRole))} aria-label={`Role for ${m.email}`}>

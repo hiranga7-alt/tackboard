@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/i18n/i18n";
 
 import { createClient, LiveMap, LiveObject, type JsonObject, type Room } from "@liveblocks/client";
 import { useRouter } from "next/navigation";
@@ -305,7 +306,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
         }
         ai={ai}
         onNewBoard={async () => {
-          const id = await createBoardWith({ name: "Untitled board" });
+          const id = await createBoardWith({ name: t("Untitled board") });
           markNew(id);
           router.push(`/b/${id}`);
         }}

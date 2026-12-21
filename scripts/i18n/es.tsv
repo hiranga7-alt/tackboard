@@ -1,0 +1,816 @@
+0	La solicitud falló ({0})
+1	Copias de seguridad y sincronización
+2	Copias de seguridad y sincronización
+3	Cerrar
+4	Copias de seguridad
+5	Cada día se hace automáticamente una copia de todos los tableros, plantillas e imágenes, que se guarda 14 días. Las grabaciones de vídeo no se incluyen (usa Exportar todo para ellas).
+6	Hacer copia ahora
+7	Mostrar carpeta de copias
+8	Aún no hay copias.
+9	Exportar o restaurar todo
+10	Exportar todo (.zip)
+11	Restaurar desde un archivo…
+12	Al restaurar se añaden los tableros del archivo; no se sobrescribe nada de este equipo (si un tablero ya existe, se añade como copia).
+13	Sincronizar con el sitio web de Tackboard
+14	Sube tableros de este equipo a tu cuenta web (para compartirlos y trabajar en ellos juntos) o descarga tableros web para trabajar sin conexión. En el sitio web, abre
+15	Ajustes → Sincronización de la app de escritorio
+16	para crear un token.
+17	Dirección del sitio web
+18	Token
+19	Guardado (pega uno nuevo para reemplazarlo)
+20	Conectar
+21	Mostrar tableros web
+22	Subir todos mis tableros
+23	Tablero web
+24	Modificado
+25	Acciones
+26	(desde esta app)
+27	Descargar
+28	No se pudo guardar la imagen
+29	No se pudo guardar la grabación
+30	La solicitud de IA falló.
+31	Tackboard se ha cerrado
+32	Tus tableros están guardados. Puedes cerrar esta pestaña. Vuelve a abrir Tackboard desde su icono.
+33	Mostrar archivos
+34	Salir
+35	No se puede abrir este tablero
+36	Todos los tableros
+37	Abriendo…
+38	Copia de {0}
+39	La importación falló
+41	Guardado
+42	Guardando…
+43	No guardado: ¿sigue abierto Tackboard?
+44	Activar
+45	Desactivar
+46	Administración
+47	← Tableros
+48	Ajustes
+49	Personas
+50	{0} desactivadas
+51	Activas esta semana
+52	Tableros
+53	{0} modificados esta semana
+54	Acciones, 30 días
+55	Actividad, últimos 30 días
+56	Actividad por día en los últimos 30 días
+57	{0}: {1} acciones de {2} personas
+58	. Las ediciones se cuentan como máximo una vez por persona y tablero cada 30 minutos.
+59	Tableros más activos
+60	Aún no hay actividad.
+61	Tableros nuevos por semana
+62	Semana del
+63	Ninguno en las últimas 12 semanas.
+64	Buscar por nombre o correo
+65	Buscar personas
+66	Buscar
+67	Descargar como CSV
+68	Nombre
+69	Correo
+70	Alta
+71	Última actividad
+72	Inicio de sesión e integraciones
+73	Opciones de inicio de sesión:
+74	Inicio de sesión único de Microsoft (Entra ID)
+75	Google limitado al dominio de Workspace
+76	✓ Solo pueden iniciar sesión estos dominios de correo: {0}
+77	– Cualquiera con cuenta en los proveedores puede iniciar sesión (define ALLOWED_EMAIL_DOMAINS para limitarlo)
+78	Correo (invitaciones, menciones, enlaces de inicio de sesión)
+79	Almacenamiento de archivos (imágenes, grabaciones)
+80	Asistente de IA
+81	✓ Relé de llamadas (TURN) configurado
+82	– Las llamadas solo usan conexiones directas (define NEXT_PUBLIC_TURN_URL para redes corporativas estrictas)
+83	Administradores:
+84	Este enlace ha caducado
+85	Pide al propietario del tablero un enlace nuevo.
+86	Este tablero está protegido
+87	Escribe la contraseña que te dio el propietario.
+88	Contraseña
+89	Esa contraseña no es correcta.
+90	Abrir tablero
+91	No tienes acceso
+92	Has iniciado sesión como
+93	. Pide al propietario que invite a este correo o que te envíe un enlace para compartir.
+94	Tus tableros
+95	La edición en directo no está configurada
+96	Añade LIVEBLOCKS_SECRET_KEY a las variables de entorno y vuelve a desplegar. Consulta README.md.
+97	Tablero
+98	Cerrar sesión
+99	Inicio
+101	Piensa en equipo, en un tablero infinito.
+102	Notas adhesivas, formas, flechas y bocetos en un lienzo infinito. Invita a tu equipo, ve sus cursores en directo y exporta a PNG, JPG o PDF.
+103	Revisa tu correo: te enviamos un enlace para iniciar sesión.
+104	Continuar con
+106	Envíame un enlace
+107	Aquí solo pueden iniciar sesión cuentas de tu organización. Usa tu correo del trabajo.
+108	Un administrador ha desactivado esta cuenta.
+109	No se pudo iniciar sesión ({0}). Inténtalo de nuevo.
+110	Prueba un tablero de demostración sin iniciar sesión →
+111	Falta configuración.
+112	Añade estas variables de entorno en Vercel (o .env.local) y vuelve a desplegar:
+113	Nombre del token
+114	Crear token
+115	Copia este token ahora.
+116	No se volverá a mostrar.
+117	Token nuevo
+118	Copiar
+119	Dirección del sitio para la app de escritorio:
+120	Creado
+121	Último uso
+122	Nunca
+123	Revocar
+124	Aún no hay tokens.
+125	Sesión iniciada como
+126	Sincronización de la app de escritorio
+127	La app de escritorio de Tackboard puede subir sus tableros aquí y descargar tableros de aquí. En la app de escritorio, abre
+128	Sincronizar con la web
+129	, pega la dirección de este sitio y un token de abajo.
+130	Proveedor de IA
+131	Ajustes de IA
+132	Cerrar asistente
+133	El asistente aún no está configurado.
+134	Describe lo que quieres y se construirá en el tablero. También puede trabajar con lo que ya hay: selecciona elementos primero para centrarte en ellos.
+136	Deshacer
+137	está construyendo…
+138	p. ej., Convierte estas notas en un diagrama de flujo
+139	Configura primero un proveedor
+140	Preguntar al asistente de IA
+141	Funciona con
+142	Crear
+143	Las claves se guardan solo en este equipo y solo se envían al proveedor que elijas. Deja un campo vacío para conservar la clave guardada.
+144	Clave de API de Anthropic (Claude)
+146	Clave de API de OpenAI (ChatGPT)
+148	Modelos (opcional)
+149	Modelo de Claude
+150	Modelo de OpenAI
+151	Obtén las claves en console.anthropic.com y platform.openai.com. Para quitar una clave, escribe
+152	Guardar
+153	Preguntar a la IA
+154	¿Por dónde empezamos? Describe qué construir…
+155	Describe lo que debe construir la IA
+156	Ocultar barra de instrucciones
+157	Ocultar (vuelve a activarla en ⋮ → Ver)
+158	Ese enlace apunta a un marco que ya no existe.
+159	Subiendo {0} imágenes…
+160	Subiendo imagen…
+161	Se cargaron {0} elementos. Ctrl+Z lo deshace.
+162	Leyendo la copia de Miro…
+163	Importando imágenes {0} de {1}…
+164	Importado «{0}»: {1} imágenes. Miro cifra el resto de una copia .rtb, así que no se pudo leer el diseño.
+165	Se importaron {0} imágenes de «{1}».
+166	Aún no hay nada que exportar.
+167	Exportando…
+168	Primero añade marcos: cada marco se convierte en una diapositiva (Formatos → Diapositivas).
+169	Se añadió {0}. Ctrl+Z lo quita.
+170	Herramientas
+171	Insertar · {0}
+172	Insertar
+173	Plantilla · {0}
+174	Biblioteca de formas e iconos
+175	Subir imagen
+176	Explorar plantillas
+177	Insertar un enlace o vídeo
+178	Diagrama desde Mermaid / PlantUML
+179	Ordenar (diseño automático) de arriba abajo
+180	Organizar
+181	Ordenado. Ctrl+Z lo deshace.
+182	Primero selecciona elementos conectados (o nada, para todo el tablero).
+183	Ordenar (diseño automático) de izquierda a derecha
+184	Capas
+185	Ver
+186	Comentarios
+187	Participación
+188	Bloquear / desbloquear selección
+189	Exportar datos / inventario (.csv)
+190	{0} barra de instrucciones de IA
+191	{0} barra lateral de tableros
+192	Buscar en el tablero
+193	Editar
+194	Rehacer
+195	Seleccionar todo
+196	Ajustar al tablero
+197	Acercar a la selección
+198	Presentar marcos
+199	Cuadrícula: puntos
+200	Cuadrícula: líneas
+201	Cuadrícula: ninguna
+202	{0} guías inteligentes
+203	Preferencias
+204	{0} ajustar a la cuadrícula
+205	Exportar como {0}
+206	Tablero nuevo
+207	Duplicar tablero
+208	Atajos de teclado
+209	Ayuda
+210	Temporizador y votación
+211	Grabar un Talktrack (pantalla + voz)
+212	Detalles del tablero
+213	Historial de versiones
+214	Comprobador de accesibilidad
+215	Accesibilidad
+216	Editar texto
+217	Barra lateral de tableros
+218	Nombre del tablero
+219	Aún no hay nada que ponerse al día: los cambios se registran desde tu próxima visita.
+220	Solo lectura
+221	Participación: temporizador y votación
+222	Importar / Exportar
+223	Exportar todo el tablero
+224	Imagen PNG
+225	Imagen JPG
+226	Documento PDF
+227	SVG (nítido a cualquier tamaño)
+228	Dibujo de Visio (.vsdx)
+229	Marcos como páginas PDF
+230	Marcos como imágenes PNG (.zip)
+231	Archivo de tablero (.json)
+232	Datos / inventario (.csv)
+233	Exportar selección
+234	Importar
+235	Archivo de Tackboard (.json)…
+236	Copia de Miro (.rtb)…
+237	Desde un enlace de tablero de Miro…
+238	Diagrama desde Mermaid / PlantUML…
+239	Actualizar datos desde CSV…
+240	Atajos
+241	Talktrack necesita almacenamiento de archivos, que no está configurado para este tablero.
+242	Seleccionar (V)
+243	Seleccionar
+244	Mano (H)
+245	Mano
+246	Puntero láser (G)
+247	Puntero láser
+248	🔒 Modo privado
+249	lo que añades queda oculto para los demás hasta que se revele
+250	Revelar todo
+251	Siguiendo a {0}
+252	{0} está presentando
+253	Dejar de seguir
+254	Seguir
+255	Todos te están siguiendo
+256	Detener
+257	cambios desde tu última visita
+258	Ponerse al día
+259	Descartar
+260	Se restauró la versión del {0}. Ctrl+Z vuelve atrás.
+261	Barra de instrucciones oculta. Vuelve a activarla en ⋮ → Ver.
+262	Alejar
+263	Alejar (−)
+264	Restablecer al 100 %
+265	Acercar
+266	Acercar (+)
+267	Ajustar al tablero (Mayús+1)
+268	Ajustar
+269	Color {0}
+270	Forma
+271	Añadir fila debajo de la celda seleccionada
+272	+ Fila
+273	Añadir columna a la derecha de la celda seleccionada
+274	+ Columna
+275	Eliminar la fila de la celda seleccionada
+276	− Fila
+277	Eliminar la columna de la celda seleccionada
+278	− Columna
+279	Línea {0}
+280	Puntas de flecha: {0}
+282	Discontinua
+283	Más fina
+284	Más gruesa
+285	Alinear {0}
+287	Texto más pequeño
+288	Texto más grande
+289	Enlazar a un marco o página web
+290	Enlace
+291	Agrupar (Ctrl+G)
+292	Agrupar
+293	Desagrupar (Ctrl+Mayús+G)
+294	Desagrupar
+295	Reaccionar
+296	Desbloquear (Ctrl+Mayús+L)
+297	Bloquear (Ctrl+Mayús+L)
+298	Desbloquear
+299	Bloquear
+300	Abrir una vista en directo de este archivo o vídeo
+301	▶ Vista previa
+302	Responder
+303	Campos de datos (IP, modelo, propietario…)
+304	Datos
+305	Eliminar
+306	Más acciones
+307	Se añadió «{0}». Ctrl+Z lo quita.
+308	Se actualizaron los datos de {0} elemento{1}. Ctrl+Z lo deshace.
+309	Ninguna fila coincide con elementos de este tablero (se busca por Id o Etiqueta).
+310	Se añadió el {0}. Ctrl+Z lo quita.
+311	Insertado. Ctrl+clic en la tarjeta para abrirla.
+312	Entendido
+313	Eso no es un archivo de Tackboard:
+314	Abrir archivo de tablero
+315	Elige un archivo .json exportado de Tackboard o pega su contenido. Sustituye lo que hay en el tablero; Ctrl+Z lo recupera.
+316	JSON del tablero
+318	Elegir archivo
+319	Cancelar
+320	Cargar
+321	Importar desde Miro
+322	Trae notas, formas, texto, marcos, conectores e imágenes en sus posiciones originales. Se añaden a este tablero.
+323	Enlace del tablero de Miro
+324	Token de acceso de Miro
+326	Guardar también los datos originales de Miro para poder descargarlos (para resolver problemas)
+327	¿Cómo consigo un token de acceso?
+328	En Miro, abre tu perfil →
+329	Tus apps
+330	Crear nueva app
+331	(cualquier nombre).
+332	En
+333	Permisos
+334	, marca
+336	Haz clic en
+337	Install app and get OAuth token
+338	, elige el equipo propietario del tablero y copia el token.
+339	El token se usa una sola vez para esta importación y no se guarda.
+340	Importando…
+341	Importado «{0}»
+342	elementos añadidos a este tablero. Ctrl+Z los quita todos de una vez.
+343	Importado
+344	Aproximado
+345	No importado
+346	(no disponible en la API de Miro o aún no compatible)
+347	Descargar datos originales de Miro
+348	Listo
+349	Menú del tablero
+350	Actividad
+351	Detalles
+352	Estado
+353	Sin estado
+354	Exportar
+355	Color de fondo
+356	Fondo {0}
+357	Haz clic de nuevo para eliminar este tablero
+358	Eliminar tablero…
+359	Comandos
+360	Cuadrícula
+361	Puntos
+362	Líneas
+363	Sin cuadrícula
+364	Zoom al 100 %
+365	Barra de instrucciones de IA
+366	Rueda del ratón
+367	Alinear objetos (guías inteligentes)
+368	Ajustar a la cuadrícula
+369	Atajos de una sola tecla
+370	Reducir movimiento
+371	Selección precisa
+372	Diferenciar sin color
+373	Permite el micrófono (y la cámara) en tu navegador para unirte.
+374	Unirse con audio
+375	Unirse a la llamada ({0})
+376	Iniciar llamada
+377	Unirse con vídeo
+378	Llamada
+379	Silenciar
+380	Activar sonido
+381	Silenciar micrófono
+382	Activar micrófono
+383	Apagar cámara
+384	Encender cámara
+385	{0} en la llamada
+386	Esperando a los demás…
+387	Salir
+388	Color y opacidad
+389	Color
+390	Tinta (se adapta al modo oscuro)
+391	Tinta
+392	Color personalizado
+393	Personalizado…
+394	Sin relleno
+395	Recientes {0}
+396	Opacidad
+397	Cerrar comentarios
+398	Abiertos {0}
+399	Resueltos {0}
+400	Todos
+401	Mostrar comentarios resueltos en el tablero
+402	No hay comentarios abiertos. Pulsa C y haz clic en el tablero para añadir uno.
+403	Aquí no hay nada.
+404	Comentario vacío
+406	Sin respuestas
+407	· Resuelto
+408	Reabrir
+409	✓ Resolver
+410	Eliminar hilo
+411	Enviar
+412	Inicia sesión para compartir
+413	Eso no parece una dirección web.
+414	Solo se pueden insertar direcciones web (https://…).
+415	▶ {0} · Ctrl+clic para verlo
+416	Pega un enlace de una página web, documento o YouTube. Se convierte en una tarjeta en el tablero; Ctrl+clic (o clic al presentar) para abrirlo.
+417	Dirección
+418	Título (opcional)
+419	Insertar
+420	Ocultar barra lateral
+421	Buscar tableros
+422	Cargando…
+423	Destacados
+424	Recientes
+425	Vista previa de {0}
+426	Abrir en una pestaña nueva
+427	Si se queda en blanco, el archivo no está compartido para verlo o tienes que iniciar sesión en
+428	: usa «Abrir en una pestaña nueva».
+429	No se pudieron cargar las versiones
+430	No se pudo cargar esa versión
+431	No se pudo guardar la versión
+432	Volver a los tableros
+433	Conectando con el tablero…
+434	Tablero sin título
+435	No se pudo cargar la actividad
+436	Reconectando…
+437	Sin conexión
+438	{0} personas más aquí
+439	Compartir
+440	{0} de {1}
+441	Sin coincidencias
+442	Coincidencia anterior
+443	Coincidencia siguiente
+444	Cerrar búsqueda
+445	Escribe un comando o busca…
+446	Comando
+447	Ningún comando coincide.
+448	Presentación
+449	Diapositiva anterior
+450	Diapositiva siguiente
+451	Salir
+452	En curso
+453	En revisión
+454	Aprobado
+455	Archivado
+456	Temporizador
+457	Se acabó el tiempo
+458	Votación
+459	Haz clic en elementos para votar ·
+460	Resultados de la votación
+461	Terminar…
+462	Ver resultados
+463	Todos en el tablero ven la cuenta atrás, con un sonido al terminar.
+464	Minutos
+465	Iniciar
+466	Pausar
+467	Reanudar
+468	+1 min
+469	Cada persona hace clic en las notas, formas o tarjetas que le gustan. Los votos se muestran al terminar la sesión.
+470	Votos por persona
+471	Iniciar votación
+472	La votación está abierta.
+473	La votación ha terminado.
+474	persona ha votado
+475	personas han votado
+476	Terminar votación y mostrar resultados
+477	Reabrir votación
+478	Borrar votos
+479	Modo privado
+480	Mientras está activo, todo lo que añade cada persona queda oculto para los demás (ven una tarjeta gris «Privado») hasta que lo reveles. Ideal para lluvias de ideas en silencio y retrospectivas sinceras.
+481	Revelar todo y terminar el modo privado
+482	Iniciar modo privado
+483	Traer a todos contigo
+484	Todos en el tablero siguen tu vista mientras te mueves y haces zoom, hasta que pares o ellos dejen de seguirte.
+485	Dejar de dirigir
+486	Que todos me sigan
+487	Ahora mismo no hay nadie más
+488	Sellos
+489	Haz clic en un sello para ponerlo en el elemento seleccionado (o en el centro de la pantalla).
+490	Sello {0}
+491	Se guarda una versión automáticamente cada 10 minutos mientras el tablero cambia. Restaurar sustituye el tablero por esa versión; Ctrl+Z lo deshace.
+492	Nombra esta versión (p. ej., Antes del taller)
+493	Nombre de la versión
+494	Guardar versión ahora
+495	Aún no hay versiones. Aparecen a medida que cambia el tablero.
+496	Restaurar
+497	Propietario
+498	Último guardado
+499	Almacenado
+500	Elementos
+501	Tamaño
+502	{0} MB
+503	{0} KB
+504	Desde tu última visita (
+505	nuevos,
+506	modificados,
+507	Mostrar
+508	Nada nuevo.
+509	cosas por revisar. Ayudan a personas con baja visión, daltonismo o lectores de pantalla.
+510	No hay problemas: el contraste, el tamaño del texto y las etiquetas están bien.
+511	Enlazar a
+512	Añade marcos para enlazar pantallas (Formatos → Prototipo).
+513	Dirección web
+514	Establecer
+515	Quitar enlace
+516	Ctrl+clic sigue un enlace; al presentar, basta un clic.
+517	Reaccionar {0}
+519	Campos de datos…
+520	Ordenar: de arriba abajo
+521	Ordenar: de izquierda a derecha
+522	Mover a la capa
+523	Capa base
+524	Gestionar capas…
+525	Traer al frente
+526	Enviar al fondo
+527	Duplicar
+529	Hacer que los elementos nuevos vayan a esta capa
+530	Mostrar capa
+531	Ocultar capa
+532	Desbloquear capa
+533	Bloquear capa
+534	Subir
+535	Subir {0}
+536	Cambiar nombre
+537	Cambiar nombre de {0}
+538	Eliminar capa (sus elementos pasan a la capa base)
+539	Eliminar {0}
+540	Cerrar capas
+541	Los elementos nuevos van a la capa resaltada. Oculta una capa para despejar; bloquéala para que nada se mueva. Selecciona elementos y usa ⋯ → Mover a la capa.
+542	Capa {0}
+543	Nombre de la capa nueva
+544	Añadir capa
+545	Campos de datos
+546	Datos ·
+547	Cerrar campos de datos
+548	Nombre del campo
+549	Valor de {0}
+550	Quitar {0}
+551	+ Añadir campo
+552	Mostrar en el tablero
+553	Los campos se incluyen en Importar / Exportar → Datos (CSV), para llevar un inventario en una hoja de cálculo.
+554	El CSV no tiene filas.
+555	Añade una columna Id o Label para que las filas coincidan con los elementos.
+556	Diagrama desde Mermaid o PlantUML
+557	Pega código de diagrama. Los diagramas de flujo, de secuencia y mapas mentales de Mermaid, y los diagramas de secuencia y componentes de PlantUML se convierten en formas y conectores editables.
+558	Código del diagrama
+559	Insertar diagrama
+560	Cerrar actividad
+561	Aún no hay nada. Aquí aparecen ediciones, comentarios, menciones y cambios de acceso.
+562	Formas básicas
+563	Diagrama de flujo
+564	Formas e iconos
+565	Buscar formas y más de 2000 iconos
+566	Buscar formas e iconos
+567	Formas
+568	Iconos
+569	Ningún icono coincide con «
+570	». Prueba router, cloud, user, lock…
+571	Conectores
+572	Menos
+573	Todos {0}
+574	Tus formas
+575	Subir SVG o imagen
+576	Iconos: Lucide (licencia ISC). Haz doble clic en un icono del tablero para ponerle una etiqueta.
+577	Compartir tablero
+578	Invitación enviada a {0}.
+579	Se añadió {0}. Tendrá acceso cuando inicie sesión con ese correo.
+581	Correo a invitar
+582	Rol
+583	Puede editar
+584	Puede comentar
+585	Puede ver
+586	Invitar
+587	Personas con acceso
+588	Por ahora, solo tú.
+589	· se unió por enlace
+590	Rol de {0}
+591	Quitar
+592	Enlace para compartir
+593	Acceso con enlace
+594	Desactivado: solo las personas invitadas arriba
+595	Cualquiera con sesión iniciada y el enlace puede ver
+596	Cualquiera con sesión iniciada y el enlace puede comentar
+597	Cualquiera con sesión iniciada y el enlace puede editar
+598	Enlace copiado.
+599	Selecciona el enlace y cópialo.
+600	Restablecer
+601	Contraseña y caducidad
+602	Hay una contraseña (escribe para cambiarla)
+603	Exigir contraseña (opcional)
+604	Contraseña del enlace
+605	El enlace deja de funcionar el
+606	Fecha de caducidad del enlace
+607	No caduca nunca
+608	Quien ya se unió conserva el acceso; esto solo se aplica a quien abra el enlace por primera vez.
+609	Al desactivar el enlace también se quita a quienes se unieron con él.
+610	Slack o Microsoft Teams
+611	Publica comentarios, menciones y ediciones en un canal. Pega una dirección de webhook entrante de Slack o de un flujo de Teams («Publicar en un canal cuando se reciba una solicitud de webhook»).
+612	Dirección del webhook
+613	Desconectar
+614	La grabación de pantalla se canceló o no se permitió.
+615	Este navegador no puede grabar la pantalla.
+616	No se pudo guardar la grabación.
+617	Grabando
+618	Detener y añadir al tablero
+619	Guardando grabación…
+620	Vídeo
+621	Esta grabación no está disponible.
+622	{0} · {1} tableros
+623	Plantillas
+624	Categorías de plantillas
+625	Todas las plantillas
+626	Mis plantillas
+627	Casos de uso
+628	Tipos
+629	Planos
+630	Plantillas de formato
+631	Buscar plantillas por nombre o caso de uso
+632	Buscar plantillas
+633	Abrir esta galería al crear un tablero
+634	Mostrar al crear un tablero
+635	Cerrar plantillas
+636	Resultados para «{0}»
+637	Ordenar por
+638	Ordenar plantillas
+639	Recomendadas
+640	Nombre (A–Z)
+641	Ahórrate la preparación: cada plano crea un espacio con varios tableros listos.
+642	+ Guardar
+643	este tablero
+644	como plantilla
+645	Aún no hay nada en el tablero para guardar.
+646	Guardada. Está en Mis plantillas en todos los tableros.
+647	Nombre de la plantilla
+648	Vista previa de {0}
+649	Plano
+650	Usar plano
+651	Usar plantilla
+652	Vista previa
+653	Eliminar esta plantilla
+654	Aún no has guardado plantillas. Abre un tablero que te guste y guárdalo desde aquí.
+655	Ninguna plantilla coincide con «{0}».
+656	‹ Atrás
+658	Formatos y flujos
+659	Línea de conexión
+660	Texto
+661	Nota adhesiva
+662	Lápiz, marcador, borrador
+663	Comentario
+664	Marco
+665	Mapa mental
+666	Más herramientas
+667	Deshacer (Ctrl+Z)
+668	Rehacer (Ctrl+Mayús+Z)
+669	Presentar marcos como diapositivas
+670	Opciones de la herramienta
+671	Formas y líneas
+672	Más formas e iconos
+673	Haz clic en una forma y luego haz clic o arrastra en el tablero.
+674	Color de la nota
+675	Nota {0}
+676	Color de nota personalizado
+677	Color personalizado…
+678	Consejo: haz doble clic en un espacio vacío para una nota rápida.
+679	Dibujar
+680	Lápiz
+681	Marcador
+682	Borrador
+683	Color de lápiz personalizado
+684	Grosor
+685	Grosor {0}
+686	Arrastra sobre trazos de lápiz y marcador para borrarlos.
+687	Estilo
+688	Puntas de flecha
+689	Arrastra de un elemento a otro; la línea sigue unida cuando se mueven.
+690	Mano (desplazar)
+691	Grabar un Talktrack
+692	Decisión (diagrama de flujo)
+693	Base de datos (diagrama de flujo)
+694	Tabla
+695	Tabla sencilla
+696	Seguimiento de proyecto
+697	Backlog de producto
+698	Seguimiento de dependencias
+699	Cronología
+700	Cronología sencilla
+701	Hoja de ruta
+702	Diagrama de Gantt
+703	Kanban
+704	Kanban sencillo
+705	Tablero de tareas
+706	Seguimiento de errores
+707	Flujo de contenidos
+708	Matriz
+709	Matriz 2×2
+710	Matriz de Eisenhower
+711	Impacto / esfuerzo
+712	Mapa del recorrido
+713	Documento
+714	Diapositivas
+715	Añadir una diapositiva 16:9
+716	Presentación de 3 diapositivas
+717	Prototipo
+718	Diagrama con IA
+719	Diagrama desde código (Mermaid, PlantUML)
+720	Actividades de participación
+721	Talktrack
+723	Notificaciones
+724	Aún no hay nada. Aquí verás menciones, invitaciones y comentarios.
+725	Creando {0}…
+726	Se creó el espacio «{0}» con {1} tableros.
+727	Subiendo imagen {0} de {1}…
+728	No se pudo importar {0}: {1}
+729	Navegación de tableros
+730	Compartidos conmigo
+731	Espacios
+732	+ Espacio nuevo
+733	Nombre del espacio
+734	Nombre del espacio nuevo
+735	+ Espacio desde un plano
+737	Empieza algo nuevo
+738	Plantillas para tu rol
+739	Retoma donde lo dejaste
+741	+ Tablero nuevo aquí
+742	Diseño
+743	Lista
+744	Destaca un tablero para tenerlo aquí.
+745	Cuando alguien invite a {0}, sus tableros aparecerán aquí.
+746	Aún no hay tableros en este espacio.
+747	Aún no hay tableros. Crea uno arriba.
+748	Todas las plantillas de formato…
+749	Desde un plano
+750	Espacio en blanco
+751	Importar desde
+752	Explorar plantillas
+753	Busca tableros o describe uno para que lo cree la IA
+754	Buscar tableros y plantillas
+755	Busca o pregunta lo que quieras
+756	✨ Crear un tablero con IA: «
+757	Buscar plantillas de «
+758	Tablero en blanco
+759	Más plantillas
+760	planos · más de 100 plantillas
+761	Haz clic en {0} otra vez para {1} «{2}».
+762	Se quitó «{0}».
+763	Espacio
+764	Última apertura
+765	Modificado
+766	Espacio de {0}
+767	Tú
+768	Quitar de destacados {0}
+769	Destacar {0}
+770	Quitar de destacados
+771	Destacar
+772	elementos ·
+773	Mover a un espacio
+774	Sin espacio
+x756	Reuniones y talleres
+x757	Ideas y lluvia de ideas
+x758	Investigación y diseño
+x759	Flujos ágiles
+x760	Estrategia y planificación
+x761	Diagramas y mapas
+x762	Presentaciones y diapositivas
+x763	Wireframes y prototipos
+x764	Todos los roles
+x765	Ingeniería
+x766	Gestión de producto
+x767	Gestión de proyectos
+x768	Diseño
+x769	Agile coach
+x770	Prototipos
+x771	Diagramas
+x772	Tablas
+x773	Cronologías
+x774	Matrices
+x775	Documentos
+x776	Diagrama
+x777	Documento
+x778	Formato
+x779	Copia de Miro (.rtb)
+x786	Imágenes
+x787	Archivo de Tackboard (.json)
+x788	Tablero → Exportar → Guardar como copia en Miro
+x789	Formas, texto, conectores e imágenes
+x790	Archivo → Exportar → Visio (VSDX), o CSV de datos de formas
+x791	Exportar → CSV
+x792	Exportar → CSV (notas adhesivas)
+x793	Archivo → Exportar → Visio XML
+x794	Exporta el tablero como imagen (PNG/JPG)
+x795	Una o más imágenes
+x796	Exportado desde Tackboard
+x797	Mapear un proceso
+x798	Lluvia de ideas
+x799	Planificar un proyecto
+x800	Diagrama de red
+x801	{0} respuestas
+x802	1 respuesta
+x803	Privado
+x804	{0} respuestas · abre el hilo para leerlas
+x805	1 respuesta · abre el hilo para leerla
+x806	Guardado en este equipo. Funciona sin internet.
+x807	Idioma
+x808	Feliz domingo
+x809	Feliz domingo, {0}
+x810	Feliz lunes
+x811	Feliz lunes, {0}
+x812	Feliz martes
+x813	Feliz martes, {0}
+x814	Feliz miércoles
+x815	Feliz miércoles, {0}
+x816	Feliz jueves
+x817	Feliz jueves, {0}
+x818	Feliz viernes
+x819	Feliz viernes, {0}
+x820	Feliz sábado
+x821	Feliz sábado, {0}

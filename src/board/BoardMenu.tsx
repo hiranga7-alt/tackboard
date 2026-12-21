@@ -1,4 +1,5 @@
 "use client";
+import { LanguagePicker } from "@/i18n/LanguagePicker";
 
 import { useEffect, useRef, useState } from "react";
 import type { BoardEngine, UIState } from "./engine";
@@ -223,6 +224,10 @@ export function BoardMenu(p: Props) {
                   <div className="m-sep" />
                   <Toggle label="Align objects (smart guides)" on={p.prefs.snap} set={(v) => pref("snap", v)} hint="Hold Alt while dragging to turn off for one move" />
                   <Toggle label="Snap to grid" on={p.prefs.gridSnap} set={(v) => pref("gridSnap", v)} />
+                  <div className="m-sep" />
+                  <div className="m-lang">
+                    <LanguagePicker />
+                  </div>
                 </>
               )}
               {sub === "a11y" && (

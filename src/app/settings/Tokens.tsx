@@ -1,4 +1,5 @@
 "use client";
+import { getLang } from "@/i18n/i18n";
 
 import { useEffect, useState } from "react";
 import { createToken, deleteToken, listTokens } from "./actions";
@@ -51,9 +52,9 @@ export function Tokens() {
         <tbody>
           {list?.map((t) => (
             <tr key={t.id}>
-              <td>{t.name}</td>
-              <td className="muted">{new Date(t.createdAt).toLocaleDateString()}</td>
-              <td className="muted">{t.lastUsedAt ? new Date(t.lastUsedAt).toLocaleString() : "Never"}</td>
+              <td translate="no">{t.name}</td>
+              <td className="muted">{new Date(t.createdAt).toLocaleDateString(getLang())}</td>
+              <td className="muted">{t.lastUsedAt ? new Date(t.lastUsedAt).toLocaleString(getLang()) : "Never"}</td>
               <td className="acts">
                 <button className="tb" onClick={async () => (await deleteToken(t.id), load())}>
                   Revoke

@@ -1,4 +1,5 @@
 "use client";
+import { getLang } from "@/i18n/i18n";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { parseDiagramText } from "./diagramText";
@@ -69,7 +70,7 @@ export function MoreMenu({ eng, ui, onData, onClose, onLayers }: { eng: BoardEng
       </button>
       {layers.map((l) => (
         <button key={l.id} className="m-item" role="menuitem" onClick={run(() => eng.toLayer(l.id))}>
-          <span>{l.name}</span>
+          <span translate="no">{l.name}</span>
           {l.hidden && <small className="muted">hidden</small>}
         </button>
       ))}
@@ -421,9 +422,9 @@ export function ActivityPanel({ load, onClose }: { load: () => Promise<Act[]>; o
               {ICON[r.kind] ?? "•"}
             </span>
             <span>
-              <b>{r.actor}</b> {r.text}
+              <b translate="no">{r.actor}</b> {r.text}
               <br />
-              <small className="muted">{new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small>
+              <small className="muted">{new Date(r.at).toLocaleString(getLang(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small>
             </span>
           </li>
         ))}

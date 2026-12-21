@@ -175,7 +175,7 @@ export function AiPanel({ eng, ui, bridge, onClose, initialPrompt }: { eng: Boar
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`msg ${m.role}${m.error ? " err" : ""}`}>
-            <p>{m.text}</p>
+            <p translate="no">{m.text}</p>
             {m.result && (
               <p className="res">
                 <span>{m.result[0].toUpperCase() + m.result.slice(1)}</span>

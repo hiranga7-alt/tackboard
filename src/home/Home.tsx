@@ -1,4 +1,6 @@
 "use client";
+import { getLang, t } from "@/i18n/i18n";
+import { LanguagePicker } from "@/i18n/LanguagePicker";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BLUEPRINTS, blueprintBoards, fillIcons, findTemplate, FORMAT_TEMPLATES, markNew, openedAt, ROLES, setPendingPrompt, START, type Blueprint, type Role, type TemplateStore } from "@/board/catalog";
@@ -52,7 +54,7 @@ const ago = (t: number) => {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   if (s < 86400 * 7) return `${Math.round(s / 86400)} d ago`;
-  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(t).toLocaleDateString(getLang(), { month: "short", day: "numeric" });
 };
 
 /** The Miro-style home: create menu, search or ask, start something new, recent boards, spaces. */
@@ -94,7 +96,7 @@ export function Home({ backend: be }: { backend: HomeBackend }) {
   const spaceNow = view.kind === "space" ? view.name : undefined;
 
   const createBlank = async () => {
-    const id = await be.create({ name: "Untitled board", space: spaceNow });
+    const id = await be.create({ name: t("Untitled board"), space: spaceNow });
     markNew(id);
     go(id);
   };
@@ -182,8 +184,9 @@ export function Home({ backend: be }: { backend: HomeBackend }) {
           onTemplates={() => setGallery({})}
         />
         <span className="sp" />
+        <LanguagePicker compact />
         {be.user && (
-          <span className="me">
+          <span className="me" translate="no">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {be.user.image && <img src={be.user.image} alt="" />}
             {be.user.name}
@@ -264,8 +267,7 @@ export function Home({ backend: be }: { backend: HomeBackend }) {
           {view.kind === "home" ? (
             <>
               <h1 className="hello">
-                Happy {DAYS[new Date().getDay()]}
-                {first ? `, ${first}` : ""}
+                {first ? `Happy ${DAYS[new Date().getDay()]}, ${first}` : `Happy ${DAYS[new Date().getDay()]}`}
               </h1>
               {be.note && <p className="muted center">{be.note}</p>}
               <AskBox
@@ -512,7 +514,7 @@ function AskBox({ boards, ai, href, onAsk, onTemplates }: { boards: HomeBoard[];
         <div className="ask-pop panel" role="listbox">
           {hits.map((b) => (
             <a key={b.id} className="m-item" href={href(b.id)} role="option" aria-selected={false}>
-              <span>{b.name}</span>
+              <span translate="no">{b.name}</span>
               <small className="muted">{b.space || "Board"}</small>
             </a>
           ))}
@@ -612,7 +614,7 @@ function BoardRow({ b, opened, ...rp }: RowProps & { b: HomeBoard; opened?: numb
       <td>
         <a href={rp.be.href(b.id)} className="bname">
           <span className="bdot" style={{ background: b.colors[0] ?? "#e9ecef" }} aria-hidden />
-          <b>{b.name}</b>
+          <b translate="no">{b.name}</b>
           {st && (
             <i className="badge status" style={{ background: st.color }}>
               {st.label}
@@ -669,7 +671,7 @@ function BoardCard({ b, ...rp }: RowProps & { b: HomeBoard }) {
           ★
         </button>
         <a href={rp.be.href(b.id)} className="grow" style={{ textDecoration: "none" }}>
-          <b>{b.name}</b>
+          <b translate="no">{b.name}</b>
           <small className="muted">
             {b.count} items · {ago(Date.parse(b.updatedAt))}
             {b.space ? ` · ${b.space}` : ""}

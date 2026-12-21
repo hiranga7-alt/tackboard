@@ -1,0 +1,816 @@
+0	Anfrage fehlgeschlagen ({0})
+1	Sicherungen und Synchronisierung
+2	Sicherungen & Synchronisierung
+3	Schließen
+4	Sicherungen
+5	Einmal täglich wird automatisch eine Sicherung aller Boards, Vorlagen und Bilder erstellt und 14 Tage aufbewahrt. Videoaufnahmen sind nicht enthalten (dafür „Alles exportieren“ verwenden).
+6	Jetzt sichern
+7	Sicherungsordner anzeigen
+8	Noch keine Sicherungen.
+9	Alles exportieren oder wiederherstellen
+10	Alles exportieren (.zip)
+11	Aus einer Datei wiederherstellen…
+12	Beim Wiederherstellen werden die Boards aus der Datei hinzugefügt; auf diesem Computer wird nichts überschrieben (ein bereits vorhandenes Board wird als Kopie hinzugefügt).
+13	Mit der Tackboard-Website synchronisieren
+14	Lade Boards von diesem Computer in dein Webkonto hoch (um sie zu teilen und gemeinsam daran zu arbeiten) oder lade Web-Boards herunter, um offline zu arbeiten. Öffne auf der Website
+15	Einstellungen → Desktop-App-Synchronisierung
+16	und erstelle ein Token.
+17	Adresse der Website
+18	Token
+19	Gespeichert (neues einfügen, um es zu ersetzen)
+20	Verbinden
+21	Web-Boards anzeigen
+22	Alle meine Boards hochladen
+23	Web-Board
+24	Geändert
+25	Aktionen
+26	(aus dieser App)
+27	Herunterladen
+28	Bild konnte nicht gespeichert werden
+29	Aufnahme konnte nicht gespeichert werden
+30	Die KI-Anfrage ist fehlgeschlagen.
+31	Tackboard wurde beendet
+32	Deine Boards sind gespeichert. Du kannst diesen Tab schließen. Öffne Tackboard wieder über das App-Symbol.
+33	Dateien anzeigen
+34	Beenden
+35	Dieses Board kann nicht geöffnet werden
+36	Alle Boards
+37	Wird geöffnet…
+38	Kopie von {0}
+39	Import fehlgeschlagen
+41	Gespeichert
+42	Wird gespeichert…
+43	Nicht gespeichert: Läuft Tackboard noch?
+44	Aktivieren
+45	Deaktivieren
+46	Verwaltung
+47	← Boards
+48	Einstellungen
+49	Personen
+50	{0} deaktiviert
+51	Diese Woche aktiv
+52	Boards
+53	{0} diese Woche geändert
+54	Aktionen, 30 Tage
+55	Aktivität, letzte 30 Tage
+56	Aktivität pro Tag in den letzten 30 Tagen
+57	{0}: {1} Aktionen von {2} Personen
+58	. Bearbeitungen werden höchstens einmal pro Person und Board alle 30 Minuten gezählt.
+59	Aktivste Boards
+60	Noch keine Aktivität.
+61	Neue Boards pro Woche
+62	Woche vom
+63	Keine in den letzten 12 Wochen.
+64	Nach Name oder E-Mail suchen
+65	Personen suchen
+66	Suchen
+67	Als CSV herunterladen
+68	Name
+69	E-Mail
+70	Beigetreten
+71	Zuletzt aktiv
+72	Anmeldung und Integrationen
+73	Anmeldeoptionen:
+74	Microsoft-Single-Sign-on (Entra ID)
+75	Google auf die Workspace-Domain beschränkt
+76	✓ Nur diese E-Mail-Domains können sich anmelden: {0}
+77	– Jede Person mit einem Konto bei den Anbietern kann sich anmelden (ALLOWED_EMAIL_DOMAINS setzen, um das zu begrenzen)
+78	E-Mail (Einladungen, Erwähnungen, Anmeldelinks)
+79	Dateispeicher (Bilder, Aufnahmen)
+80	KI-Assistent
+81	✓ Anruf-Relay (TURN) eingerichtet
+82	– Anrufe nutzen nur direkte Verbindungen (NEXT_PUBLIC_TURN_URL für strenge Firmennetzwerke setzen)
+83	Admins:
+84	Dieser Link ist abgelaufen
+85	Bitte den Board-Eigentümer um einen neuen Link.
+86	Dieses Board ist geschützt
+87	Gib das Passwort ein, das du vom Eigentümer bekommen hast.
+88	Passwort
+89	Das Passwort ist nicht richtig.
+90	Board öffnen
+91	Du hast keinen Zugriff
+92	Du bist angemeldet als
+93	. Bitte den Board-Eigentümer, diese E-Mail-Adresse einzuladen oder dir einen Freigabelink zu schicken.
+94	Deine Boards
+95	Live-Bearbeitung ist nicht eingerichtet
+96	Füge LIVEBLOCKS_SECRET_KEY zu den Umgebungsvariablen hinzu und stelle neu bereit. Siehe README.md.
+97	Board
+98	Abmelden
+99	Start
+101	Gemeinsam durchdenken – auf einem endlosen Board.
+102	Haftnotizen, Formen, Pfeile und Skizzen auf einer unendlichen Fläche. Lade dein Team ein, sieh ihre Mauszeiger live und exportiere als PNG, JPG oder PDF.
+103	Sieh in dein Postfach: Wir haben dir einen Anmeldelink geschickt.
+104	Weiter mit
+106	Link per E-Mail senden
+107	Hier können sich nur Konten deiner Organisation anmelden. Verwende deine geschäftliche E-Mail.
+108	Dieses Konto wurde von einem Administrator deaktiviert.
+109	Anmeldung fehlgeschlagen ({0}). Bitte erneut versuchen.
+110	Demo-Board ohne Anmeldung ausprobieren →
+111	Einrichtung erforderlich.
+112	Füge diese Umgebungsvariablen in Vercel (oder .env.local) hinzu und stelle neu bereit:
+113	Token-Name
+114	Token erstellen
+115	Kopiere dieses Token jetzt.
+116	Es wird nicht noch einmal angezeigt.
+117	Neues Token
+118	Kopieren
+119	Website-Adresse für die Desktop-App:
+120	Erstellt
+121	Zuletzt verwendet
+122	Nie
+123	Widerrufen
+124	Noch keine Tokens.
+125	Angemeldet als
+126	Desktop-App-Synchronisierung
+127	Die Tackboard-Desktop-App kann ihre Boards hierher hochladen und Boards von hier herunterladen. Öffne in der Desktop-App
+128	Mit dem Web synchronisieren
+129	, füge die Adresse dieser Website und ein Token von unten ein.
+130	KI-Anbieter
+131	KI-Einstellungen
+132	Assistent schließen
+133	Der Assistent ist noch nicht eingerichtet.
+134	Beschreibe, was du möchtest, und es wird auf dem Board erstellt. Er kann auch mit Vorhandenem arbeiten: Wähle zuerst Elemente aus, um dich darauf zu konzentrieren.
+136	Rückgängig
+137	erstellt gerade…
+138	z. B. Mach aus diesen Notizen ein Flussdiagramm
+139	Richte zuerst einen Anbieter ein
+140	KI-Assistent fragen
+141	Funktioniert mit
+142	Erstellen
+143	Schlüssel werden nur auf diesem Computer gespeichert und nur an den gewählten Anbieter gesendet. Lass ein Feld leer, um den gespeicherten Schlüssel zu behalten.
+144	Anthropic-API-Schlüssel (Claude)
+146	OpenAI-API-Schlüssel (ChatGPT)
+148	Modelle (optional)
+149	Claude-Modell
+150	OpenAI-Modell
+151	Schlüssel gibt es unter console.anthropic.com und platform.openai.com. Um einen Schlüssel zu entfernen, gib ein
+152	Speichern
+153	KI fragen
+154	Womit fangen wir an? Beschreibe, was entstehen soll…
+155	Beschreibe, was die KI erstellen soll
+156	Eingabeleiste ausblenden
+157	Ausblenden (wieder einblenden unter ⋮ → Ansicht)
+158	Dieser Link verweist auf einen Rahmen, den es nicht mehr gibt.
+159	{0} Bilder werden hochgeladen…
+160	Bild wird hochgeladen…
+161	{0} Elemente geladen. Strg+Z macht es rückgängig.
+162	Miro-Sicherung wird gelesen…
+163	Bilder werden importiert: {0} von {1}…
+164	„{0}“ importiert: {1} Bilder. Miro verschlüsselt den Rest einer .rtb-Sicherung, daher konnte das Layout nicht gelesen werden.
+165	{0} Bilder aus „{1}“ importiert.
+166	Noch nichts zu exportieren.
+167	Wird exportiert…
+168	Füge zuerst Rahmen hinzu: Jeder Rahmen wird zu einer Folie (Formate → Folien).
+169	{0} hinzugefügt. Strg+Z entfernt es.
+170	Werkzeuge
+171	Einfügen · {0}
+172	Einfügen
+173	Vorlage · {0}
+174	Bibliothek für Formen und Symbole
+175	Bild hochladen
+176	Vorlagen durchsuchen
+177	Link oder Video einbetten
+178	Diagramm aus Mermaid / PlantUML
+179	Aufräumen (automatisches Layout) von oben nach unten
+180	Anordnen
+181	Aufgeräumt. Strg+Z macht es rückgängig.
+182	Wähle zuerst verbundene Elemente aus (oder nichts für das ganze Board).
+183	Aufräumen (automatisches Layout) von links nach rechts
+184	Ebenen
+185	Ansicht
+186	Kommentare
+187	Moderation
+188	Auswahl sperren / entsperren
+189	Daten / Inventar exportieren (.csv)
+190	KI-Eingabeleiste {0}
+191	Board-Seitenleiste {0}
+192	Auf dem Board suchen
+193	Bearbeiten
+194	Wiederholen
+195	Alles auswählen
+196	Board einpassen
+197	Auf Auswahl zoomen
+198	Rahmen präsentieren
+199	Raster: Punkte
+200	Raster: Linien
+201	Raster: keins
+202	Intelligente Hilfslinien {0}
+203	Einstellungen
+204	Am Raster ausrichten {0}
+205	Exportieren als {0}
+206	Neues Board
+207	Board duplizieren
+208	Tastenkürzel
+209	Hilfe
+210	Timer und Abstimmung
+211	Talktrack aufnehmen (Bildschirm + Stimme)
+212	Board-Details
+213	Versionsverlauf
+214	Barrierefreiheit prüfen
+215	Barrierefreiheit
+216	Text bearbeiten
+217	Board-Seitenleiste
+218	Board-Name
+219	Noch nichts aufzuholen: Änderungen werden ab deinem nächsten Besuch verfolgt.
+220	Nur ansehen
+221	Moderation: Timer und Abstimmung
+222	Import / Export
+223	Ganzes Board exportieren
+224	PNG-Bild
+225	JPG-Bild
+226	PDF-Dokument
+227	SVG (scharf in jeder Größe)
+228	Visio-Zeichnung (.vsdx)
+229	Rahmen als PDF-Seiten
+230	Rahmen als PNG-Bilder (.zip)
+231	Board-Datei (.json)
+232	Daten / Inventar (.csv)
+233	Auswahl exportieren
+234	Importieren
+235	Tackboard-Datei (.json)…
+236	Miro-Sicherung (.rtb)…
+237	Über einen Miro-Board-Link…
+238	Diagramm aus Mermaid / PlantUML…
+239	Daten aus CSV aktualisieren…
+240	Tastenkürzel
+241	Talktrack braucht einen Dateispeicher, der für dieses Board nicht eingerichtet ist.
+242	Auswählen (V)
+243	Auswählen
+244	Hand (H)
+245	Hand
+246	Laserpointer (G)
+247	Laserpointer
+248	🔒 Privater Modus
+249	Was du hinzufügst, ist für andere verborgen, bis es aufgedeckt wird
+250	Alles aufdecken
+251	Du folgst {0}
+252	{0} präsentiert
+253	Nicht mehr folgen
+254	Folgen
+255	Alle folgen dir
+256	Stopp
+257	Änderungen seit deinem letzten Besuch
+258	Aufholen
+259	Ausblenden
+260	Version vom {0} wiederhergestellt. Strg+Z geht zurück.
+261	Eingabeleiste ausgeblendet. Wieder einblenden unter ⋮ → Ansicht.
+262	Verkleinern
+263	Verkleinern (−)
+264	Auf 100 % zurücksetzen
+265	Vergrößern
+266	Vergrößern (+)
+267	Board einpassen (Umschalt+1)
+268	Einpassen
+269	Farbe {0}
+270	Form
+271	Zeile unter der ausgewählten Zelle einfügen
+272	+ Zeile
+273	Spalte rechts der ausgewählten Zelle einfügen
+274	+ Spalte
+275	Zeile der ausgewählten Zelle löschen
+276	− Zeile
+277	Spalte der ausgewählten Zelle löschen
+278	− Spalte
+279	Linie: {0}
+280	Pfeilspitzen: {0}
+282	Gestrichelt
+283	Dünner
+284	Dicker
+285	Ausrichten: {0}
+287	Kleinerer Text
+288	Größerer Text
+289	Mit einem Rahmen oder einer Webseite verlinken
+290	Link
+291	Gruppieren (Strg+G)
+292	Gruppieren
+293	Gruppierung aufheben (Strg+Umschalt+G)
+294	Gruppierung aufheben
+295	Reagieren
+296	Entsperren (Strg+Umschalt+L)
+297	Sperren (Strg+Umschalt+L)
+298	Entsperren
+299	Sperren
+300	Live-Ansicht dieser Datei oder dieses Videos öffnen
+301	▶ Vorschau
+302	Antworten
+303	Datenfelder (IP, Modell, Verantwortliche…)
+304	Daten
+305	Löschen
+306	Weitere Aktionen
+307	„{0}“ hinzugefügt. Strg+Z entfernt es.
+308	Daten von {0} Element{1} aktualisiert. Strg+Z macht es rückgängig.
+309	Keine Zeile passt zu Elementen auf diesem Board (Abgleich über Id oder Label).
+310	{0} hinzugefügt. Strg+Z entfernt es.
+311	Eingebettet. Strg+Klick auf die Karte öffnet sie.
+312	Verstanden
+313	Das ist keine Tackboard-Datei:
+314	Board-Datei öffnen
+315	Wähle eine aus Tackboard exportierte .json-Datei oder füge ihren Inhalt ein. Das ersetzt den Inhalt des Boards; Strg+Z holt ihn zurück.
+316	Board-JSON
+318	Datei auswählen
+319	Abbrechen
+320	Laden
+321	Aus Miro importieren
+322	Übernimmt Haftnotizen, Formen, Text, Rahmen, Verbinder und Bilder an ihren ursprünglichen Positionen. Sie werden diesem Board hinzugefügt.
+323	Miro-Board-Link
+324	Miro-Zugriffstoken
+326	Die Originaldaten von Miro zum Herunterladen behalten (zur Fehlersuche)
+327	Wie bekomme ich ein Zugriffstoken?
+328	Öffne in Miro dein Profil →
+329	Deine Apps
+330	Neue App erstellen
+331	(beliebiger Name).
+332	Unter
+333	Berechtigungen
+334	, aktiviere
+336	Klicke auf
+337	Install app and get OAuth token
+338	, wähle das Team, dem das Board gehört, und kopiere das Token.
+339	Das Token wird nur einmal für diesen Import verwendet und nicht gespeichert.
+340	Wird importiert…
+341	„{0}“ importiert
+342	Elemente zu diesem Board hinzugefügt. Strg+Z entfernt sie alle auf einmal.
+343	Übernommen
+344	Angenähert
+345	Nicht importiert
+346	(über die Miro-API nicht verfügbar oder noch nicht unterstützt)
+347	Miro-Originaldaten herunterladen
+348	Fertig
+349	Board-Menü
+350	Aktivität
+351	Details
+352	Status
+353	Kein Status
+354	Exportieren
+355	Hintergrundfarbe
+356	Hintergrund {0}
+357	Zum Löschen dieses Boards erneut klicken
+358	Board löschen…
+359	Befehle
+360	Raster
+361	Punkte
+362	Linien
+363	Kein Raster
+364	Auf 100 % zoomen
+365	KI-Eingabeleiste
+366	Mausrad
+367	Objekte ausrichten (Hilfslinien)
+368	Am Raster ausrichten
+369	Tastenkürzel mit einer Taste
+370	Bewegung reduzieren
+371	Genaue Auswahl
+372	Ohne Farbe unterscheiden
+373	Erlaube das Mikrofon (und die Kamera) im Browser, um teilzunehmen.
+374	Mit Audio teilnehmen
+375	Anruf beitreten ({0})
+376	Anruf starten
+377	Mit Video teilnehmen
+378	Anruf
+379	Stummschalten
+380	Ton an
+381	Mikrofon stummschalten
+382	Mikrofon einschalten
+383	Kamera ausschalten
+384	Kamera einschalten
+385	{0} im Anruf
+386	Warten auf andere…
+387	Verlassen
+388	Farbe und Deckkraft
+389	Farbe
+390	Tinte (passt sich dem dunklen Modus an)
+391	Tinte
+392	Eigene Farbe
+393	Eigene…
+394	Keine Füllung
+395	Zuletzt verwendet {0}
+396	Deckkraft
+397	Kommentare schließen
+398	Offen {0}
+399	Erledigt {0}
+400	Alle
+401	Erledigte Kommentare auf dem Board anzeigen
+402	Keine offenen Kommentare. Drücke C und klicke auf das Board, um einen hinzuzufügen.
+403	Hier ist nichts.
+404	Leerer Kommentar
+406	Keine Antworten
+407	· Erledigt
+408	Wieder öffnen
+409	✓ Erledigt
+410	Thread löschen
+411	Senden
+412	Zum Teilen anmelden
+413	Das sieht nicht wie eine Webadresse aus.
+414	Nur Webadressen (https://…) können eingebettet werden.
+415	▶ {0} · Strg+Klick zum Ansehen
+416	Füge einen Link zu einer Webseite, einem Dokument oder YouTube ein. Er wird zu einer Karte auf dem Board; Strg+Klick (oder Klick beim Präsentieren) öffnet ihn.
+417	Adresse
+418	Titel (optional)
+419	Einbetten
+420	Seitenleiste ausblenden
+421	Boards suchen
+422	Wird geladen…
+423	Markiert
+424	Zuletzt
+425	Vorschau: {0}
+426	In neuem Tab öffnen
+427	Wenn es leer bleibt, ist die Datei nicht zum Ansehen freigegeben oder du musst dich anmelden bei
+428	: verwende „In neuem Tab öffnen“.
+429	Versionen konnten nicht geladen werden
+430	Diese Version konnte nicht geladen werden
+431	Version konnte nicht gespeichert werden
+432	Zurück zu den Boards
+433	Verbindung zum Board wird hergestellt…
+434	Unbenanntes Board
+435	Aktivität konnte nicht geladen werden
+436	Verbindung wird wiederhergestellt…
+437	Offline
+438	{0} weitere Personen hier
+439	Teilen
+440	{0} von {1}
+441	Keine Treffer
+442	Vorheriger Treffer
+443	Nächster Treffer
+444	Suche schließen
+445	Befehl eingeben oder suchen…
+446	Befehl
+447	Kein passender Befehl.
+448	Präsentation
+449	Vorherige Folie
+450	Nächste Folie
+451	Beenden
+452	In Arbeit
+453	In Prüfung
+454	Freigegeben
+455	Archiviert
+456	Timer
+457	Die Zeit ist um
+458	Abstimmung
+459	Klicke zum Abstimmen auf Elemente ·
+460	Abstimmungsergebnis
+461	Beenden…
+462	Ergebnis ansehen
+463	Alle auf dem Board sehen den Countdown, mit einem Ton am Ende.
+464	Minuten
+465	Starten
+466	Pausieren
+467	Fortsetzen
+468	+1 Min.
+469	Alle klicken auf die Haftnotizen, Formen oder Karten, die ihnen gefallen. Die Stimmen werden am Ende der Sitzung angezeigt.
+470	Stimmen pro Person
+471	Abstimmung starten
+472	Die Abstimmung läuft.
+473	Die Abstimmung ist beendet.
+474	Person hat
+475	Personen haben
+476	Abstimmung beenden und Ergebnis zeigen
+477	Abstimmung wieder öffnen
+478	Stimmen löschen
+479	Privater Modus
+480	Solange er aktiv ist, ist alles, was jemand hinzufügt, für die anderen verborgen (sie sehen eine graue Karte „Privat“), bis du es aufdeckst. Gut für stilles Brainstorming und ehrliche Retros.
+481	Alles aufdecken und privaten Modus beenden
+482	Privaten Modus starten
+483	Alle zu dir holen
+484	Alle auf dem Board folgen deiner Ansicht, während du dich bewegst und zoomst, bis du aufhörst oder sie nicht mehr folgen.
+485	Führen beenden
+486	Alle sollen mir folgen
+487	Gerade ist niemand sonst hier
+488	Stempel
+489	Klicke auf einen Stempel, um ihn auf das ausgewählte Element (oder in die Bildschirmmitte) zu setzen.
+490	Stempel {0}
+491	Solange sich das Board ändert, wird alle 10 Minuten automatisch eine Version gespeichert. Wiederherstellen ersetzt das Board durch diese Version; Strg+Z macht es rückgängig.
+492	Diese Version benennen (z. B. Vor dem Workshop)
+493	Versionsname
+494	Version jetzt speichern
+495	Noch keine Versionen. Sie entstehen, wenn sich das Board ändert.
+496	Wiederherstellen
+497	Eigentümer
+498	Zuletzt gespeichert
+499	Gespeichert in
+500	Elemente
+501	Größe
+502	{0} MB
+503	{0} KB
+504	Seit deinem letzten Besuch (
+505	neu,
+506	geändert,
+507	Anzeigen
+508	Nichts Neues.
+509	Punkte zum Prüfen. Sie helfen Menschen mit Sehschwäche, Farbenblindheit oder Screenreadern.
+510	Keine Probleme gefunden: Kontrast, Textgröße und Beschriftungen sind in Ordnung.
+511	Verlinken mit
+512	Füge Rahmen hinzu, um Bildschirme zu verlinken (Formate → Prototyp).
+513	Webadresse
+514	Festlegen
+515	Link entfernen
+516	Strg+Klick folgt einem Link; beim Präsentieren genügt ein Klick.
+517	Reagieren mit {0}
+519	Datenfelder…
+520	Aufräumen: von oben nach unten
+521	Aufräumen: von links nach rechts
+522	Auf Ebene verschieben
+523	Basisebene
+524	Ebenen verwalten…
+525	In den Vordergrund
+526	In den Hintergrund
+527	Duplizieren
+529	Neue Elemente auf diese Ebene legen
+530	Ebene einblenden
+531	Ebene ausblenden
+532	Ebene entsperren
+533	Ebene sperren
+534	Nach oben
+535	{0} nach oben
+536	Umbenennen
+537	{0} umbenennen
+538	Ebene löschen (ihre Elemente kommen auf die Basisebene)
+539	{0} löschen
+540	Ebenen schließen
+541	Neue Elemente kommen auf die markierte Ebene. Blende eine Ebene aus, um Übersicht zu schaffen; sperre sie, damit sich nichts darauf bewegt. Wähle Elemente aus und nutze ⋯ → Auf Ebene verschieben.
+542	Ebene {0}
+543	Name der neuen Ebene
+544	Ebene hinzufügen
+545	Datenfelder
+546	Daten ·
+547	Datenfelder schließen
+548	Feldname
+549	Wert von {0}
+550	{0} entfernen
+551	+ Feld hinzufügen
+552	Auf dem Board anzeigen
+553	Felder sind in Import / Export → Daten (CSV) enthalten, so kannst du ein Inventar in einer Tabelle führen.
+554	Die CSV-Datei hat keine Zeilen.
+555	Füge eine Spalte Id oder Label hinzu, damit Zeilen Elementen zugeordnet werden können.
+556	Diagramm aus Mermaid oder PlantUML
+557	Füge Diagrammcode ein. Mermaid-Flussdiagramme, Sequenzdiagramme und Mindmaps sowie PlantUML-Sequenz- und Komponentendiagramme werden zu bearbeitbaren Formen und Verbindern.
+558	Diagrammcode
+559	Diagramm einfügen
+560	Aktivität schließen
+561	Noch nichts. Bearbeitungen, Kommentare, Erwähnungen und Freigaben erscheinen hier.
+562	Grundformen
+563	Flussdiagramm
+564	Formen und Symbole
+565	Formen und über 2.000 Symbole suchen
+566	Formen und Symbole suchen
+567	Formen
+568	Symbole
+569	Keine Symbole passen zu „
+570	“. Versuche router, cloud, user, lock…
+571	Verbinder
+572	Weniger
+573	Alle {0}
+574	Deine Formen
+575	SVG oder Bild hochladen
+576	Symbole: Lucide (ISC-Lizenz). Doppelklicke auf ein Symbol auf dem Board, um es zu beschriften.
+577	Board teilen
+578	Einladung an {0} gesendet.
+579	{0} hinzugefügt. Zugriff gibt es nach der Anmeldung mit dieser E-Mail.
+581	E-Mail zum Einladen
+582	Rolle
+583	Kann bearbeiten
+584	Kann kommentieren
+585	Kann ansehen
+586	Einladen
+587	Personen mit Zugriff
+588	Bisher nur du.
+589	· über Link beigetreten
+590	Rolle für {0}
+591	Entfernen
+592	Freigabelink
+593	Zugriff über Link
+594	Aus: nur oben eingeladene Personen
+595	Alle Angemeldeten mit dem Link können ansehen
+596	Alle Angemeldeten mit dem Link können kommentieren
+597	Alle Angemeldeten mit dem Link können bearbeiten
+598	Link kopiert.
+599	Markiere den Link und kopiere ihn.
+600	Zurücksetzen
+601	Passwort und Ablauf
+602	Passwort ist gesetzt (zum Ändern eingeben)
+603	Passwort verlangen (optional)
+604	Link-Passwort
+605	Link funktioniert nicht mehr ab
+606	Ablaufdatum des Links
+607	Nie ablaufen
+608	Wer schon beigetreten ist, behält den Zugriff; das gilt nur für neue Personen, die den Link öffnen.
+609	Wird der Link deaktiviert, werden auch Personen entfernt, die über ihn beigetreten sind.
+610	Slack oder Microsoft Teams
+611	Kommentare, Erwähnungen und Änderungen in einem Kanal posten. Füge eine Incoming-Webhook-Adresse von Slack oder aus einem Teams-Workflow („In einem Kanal posten, wenn eine Webhook-Anforderung empfangen wird“) ein.
+612	Webhook-Adresse
+613	Trennen
+614	Die Bildschirmaufnahme wurde abgebrochen oder nicht erlaubt.
+615	Dieser Browser kann den Bildschirm nicht aufnehmen.
+616	Die Aufnahme konnte nicht gespeichert werden.
+617	Aufnahme läuft
+618	Beenden und zum Board hinzufügen
+619	Aufnahme wird gespeichert…
+620	Video
+621	Diese Aufnahme ist nicht verfügbar.
+622	{0} · {1} Boards
+623	Vorlagen
+624	Vorlagenkategorien
+625	Alle Vorlagen
+626	Meine Vorlagen
+627	Anwendungsfälle
+628	Typen
+629	Blueprints
+630	Formatvorlagen
+631	Vorlagen nach Name oder Anwendungsfall suchen
+632	Vorlagen suchen
+633	Diese Galerie beim Erstellen eines neuen Boards öffnen
+634	Beim Erstellen eines Boards anzeigen
+635	Vorlagen schließen
+636	Ergebnisse für „{0}“
+637	Sortieren nach
+638	Vorlagen sortieren
+639	Empfohlen
+640	Name (A–Z)
+641	Spar dir die Einrichtung: Jeder Blueprint erstellt einen Bereich mit mehreren fertigen Boards.
+642	+ Speichern
+643	dieses Board
+644	als Vorlage
+645	Auf dem Board ist noch nichts zum Speichern.
+646	Gespeichert. Sie ist auf jedem Board unter Meine Vorlagen.
+647	Vorlagenname
+648	Vorschau: {0}
+649	Blueprint
+650	Blueprint verwenden
+651	Vorlage verwenden
+652	Vorschau
+653	Diese Vorlage löschen
+654	Du hast noch keine Vorlagen gespeichert. Öffne ein Board, das dir gefällt, und speichere es hier.
+655	Keine Vorlagen passen zu „{0}“.
+656	‹ Zurück
+658	Formate und Abläufe
+659	Verbindungslinie
+660	Text
+661	Haftnotiz
+662	Stift, Textmarker, Radierer
+663	Kommentar
+664	Rahmen
+665	Mindmap
+666	Weitere Werkzeuge
+667	Rückgängig (Strg+Z)
+668	Wiederholen (Strg+Umschalt+Z)
+669	Rahmen als Folien präsentieren
+670	Werkzeugoptionen
+671	Formen und Linien
+672	Weitere Formen und Symbole
+673	Klicke auf eine Form und dann auf das Board (oder ziehe).
+674	Farbe der Haftnotiz
+675	Haftnotiz {0}
+676	Eigene Farbe für Haftnotizen
+677	Eigene Farbe…
+678	Tipp: Doppelklick auf eine leere Stelle erstellt schnell eine Haftnotiz.
+679	Zeichnen
+680	Stift
+681	Textmarker
+682	Radierer
+683	Eigene Stiftfarbe
+684	Stärke
+685	Stärke {0}
+686	Ziehe über Stift- und Textmarkerstriche, um sie zu löschen.
+687	Stil
+688	Pfeilspitzen
+689	Ziehe von einem Element zum anderen; die Linie bleibt verbunden, wenn sie sich bewegen.
+690	Hand (verschieben)
+691	Talktrack aufnehmen
+692	Entscheidung (Flussdiagramm)
+693	Datenbank (Flussdiagramm)
+694	Tabelle
+695	Einfache Tabelle
+696	Projekt-Tracker
+697	Produkt-Backlog
+698	Abhängigkeits-Tracker
+699	Zeitstrahl
+700	Einfacher Zeitstrahl
+701	Roadmap
+702	Gantt-Diagramm
+703	Kanban
+704	Einfaches Kanban
+705	Aufgabenboard
+706	Fehler-Tracker
+707	Content-Pipeline
+708	Matrix
+709	2×2-Matrix
+710	Eisenhower-Matrix
+711	Wirkung / Aufwand
+712	Customer Journey
+713	Dokument
+714	Folien
+715	16:9-Folie hinzufügen
+716	Präsentation mit 3 Folien
+717	Prototyp
+718	Diagramm mit KI
+719	Diagramm aus Code (Mermaid, PlantUML)
+720	Moderationsaktivitäten
+721	Talktrack
+723	Benachrichtigungen
+724	Noch nichts. Hier siehst du Erwähnungen, Einladungen und Kommentare.
+725	{0} wird erstellt…
+726	Bereich „{0}“ mit {1} Boards erstellt.
+727	Bild {0} von {1} wird hochgeladen…
+728	{0} konnte nicht importiert werden: {1}
+729	Board-Navigation
+730	Mit mir geteilt
+731	Bereiche
+732	+ Neuer Bereich
+733	Name des Bereichs
+734	Name des neuen Bereichs
+735	+ Bereich aus einem Blueprint
+737	Etwas Neues beginnen
+738	Vorlagen für deine Rolle
+739	Weitermachen
+741	+ Neues Board hier
+742	Layout
+743	Liste
+744	Markiere ein Board, um es hier zu behalten.
+745	Wenn jemand {0} einlädt, erscheinen die Boards hier.
+746	In diesem Bereich gibt es noch keine Boards.
+747	Noch keine Boards. Erstelle oben eins.
+748	Alle Formatvorlagen…
+749	Aus einem Blueprint
+750	Leerer Bereich
+751	Importieren aus
+752	Vorlagen entdecken
+753	Boards suchen oder ein Board beschreiben, das die KI erstellt
+754	Boards und Vorlagen suchen
+755	Suchen oder fragen
+756	✨ Board mit KI erstellen: „
+757	Vorlagen suchen nach „
+758	Leeres Board
+759	Weitere Vorlagen
+760	Blueprints · über 100 Vorlagen
+761	Klicke noch einmal auf {0}, um „{2}“ zu {1}.
+762	„{0}“ entfernt.
+763	Bereich
+764	Zuletzt geöffnet
+765	Geändert
+766	Bereich für {0}
+767	Du
+768	Markierung entfernen: {0}
+769	Markieren: {0}
+770	Markierung entfernen
+771	Markieren
+772	Elemente ·
+773	In Bereich verschieben
+774	Kein Bereich
+x756	Meetings & Workshops
+x757	Ideen & Brainstorming
+x758	Forschung & Design
+x759	Agile Abläufe
+x760	Strategie & Planung
+x761	Diagramme & Mapping
+x762	Präsentationen & Folien
+x763	Wireframes & Prototypen
+x764	Alle Rollen
+x765	Entwicklung
+x766	Produktmanagement
+x767	Projektmanagement
+x768	Design
+x769	Agile Coach
+x770	Prototypen
+x771	Diagramme
+x772	Tabellen
+x773	Zeitstrahlen
+x774	Matrizen
+x775	Dokumente
+x776	Diagramm
+x777	Dokument
+x778	Format
+x779	Miro-Sicherung (.rtb)
+x786	Bilder
+x787	Tackboard-Datei (.json)
+x788	Board → Exportieren → Als Sicherung speichern in Miro
+x789	Formen, Text, Verbinder und Bilder
+x790	Datei → Exportieren → Visio (VSDX) oder CSV der Formdaten
+x791	Exportieren → CSV
+x792	Exportieren → CSV (Haftnotizen)
+x793	Datei → Exportieren → Visio XML
+x794	Board als Bild exportieren (PNG/JPG)
+x795	Ein oder mehrere Bilder
+x796	Aus Tackboard exportiert
+x797	Einen Prozess darstellen
+x798	Brainstorming
+x799	Ein Projekt planen
+x800	Netzwerkdiagramm
+x801	{0} Antworten
+x802	1 Antwort
+x803	Privat
+x804	{0} Antworten · Thread öffnen zum Lesen
+x805	1 Antwort · Thread öffnen zum Lesen
+x806	Auf diesem Computer gespeichert. Funktioniert ohne Internet.
+x807	Sprache
+x808	Schönen Sonntag
+x809	Schönen Sonntag, {0}
+x810	Schönen Montag
+x811	Schönen Montag, {0}
+x812	Schönen Dienstag
+x813	Schönen Dienstag, {0}
+x814	Schönen Mittwoch
+x815	Schönen Mittwoch, {0}
+x816	Schönen Donnerstag
+x817	Schönen Donnerstag, {0}
+x818	Schönen Freitag
+x819	Schönen Freitag, {0}
+x820	Schönen Samstag
+x821	Schönen Samstag, {0}

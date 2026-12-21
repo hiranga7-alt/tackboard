@@ -81,7 +81,7 @@ export function BoardsSidebar({ nav, current, onClose }: { nav: BoardsNav; curre
   const starred = shown.filter((b) => b.starred);
   const spaces = [...new Set(shown.map((b) => b.space).filter((x): x is string => !!x))].sort();
   const link = (b: { id: string; name: string }) => (
-    <a key={b.id} className="side-item" href={nav.href(b.id)} aria-current={b.id === current ? "page" : undefined}>
+    <a key={b.id} className="side-item" href={nav.href(b.id)} aria-current={b.id === current ? "page" : undefined} translate="no">
       {b.name}
     </a>
   );

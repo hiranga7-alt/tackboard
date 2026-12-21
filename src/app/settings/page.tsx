@@ -1,3 +1,4 @@
+import { LanguagePicker } from "@/i18n/LanguagePicker";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser, isAdmin } from "@/auth";
@@ -22,8 +23,10 @@ export default async function SettingsPage() {
       </p>
       <h1>Settings</h1>
       <p className="muted">
-        Signed in as {user.name} ({user.email})
+        Signed in as <span translate="no">{user.name} ({user.email})</span>
       </p>
+      <h2>Language</h2>
+      <LanguagePicker />
       <h2>Desktop app sync</h2>
       <p className="muted">
         The Tackboard desktop app can upload its boards here and download boards from here. In the desktop app, open <b>Sync with web</b>, paste this site&rsquo;s address and a token from below.

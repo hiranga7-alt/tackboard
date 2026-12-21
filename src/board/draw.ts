@@ -1,4 +1,5 @@
 import { routeAround } from "./route";
+import { t as tr } from "../i18n/i18n";
 import { ITEM_TYPES, SHAPES, type Box, type Cap, type End, type Item, type Para, type Pt, type ShapeKind, type Theme } from "./types";
 import { drawLines, fitSize, fontStack, layout, textToParas } from "./text";
 
@@ -813,7 +814,7 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
     fs = 14,
     lh = fs * 1.35,
     pad = 12;
-  const lines = wrap(ctx, it.text || "Empty comment", W - pad * 2, fs, t.font).slice(0, 12);
+  const lines = wrap(ctx, it.text || tr("Empty comment"), W - pad * 2, fs, t.font).slice(0, 12);
   const H = pad * 2 + lh * (lines.length + 1) + (it.replies?.length ? lh : 0);
   const x = it.x + it.w + 10,
     y = it.y;
@@ -832,14 +833,14 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
   ctx.textBaseline = "middle";
   ctx.font = `700 ${fs}px ${t.font}`;
   ctx.fillStyle = t.ink;
-  ctx.fillText(it.author || "Comment", x + pad, y + pad + lh / 2, W - pad * 2);
+  ctx.fillText(it.author || tr("Comment"), x + pad, y + pad + lh / 2, W - pad * 2);
   ctx.font = `${fs}px ${t.font}`;
   lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + lh * (i + 1.5)));
   const n = it.replies?.length ?? 0;
   if (n) {
     ctx.fillStyle = t.mute;
     ctx.font = `${fs - 2}px ${t.font}`;
-    ctx.fillText(`${n} repl${n === 1 ? "y" : "ies"} · open the thread to read`, x + pad, y + pad + lh * (lines.length + 1.5));
+    ctx.fillText(n === 1 ? tr("1 reply · open the thread to read") : tr("{0} replies · open the thread to read", n), x + pad, y + pad + lh * (lines.length + 1.5));
   }
 }
 
@@ -952,7 +953,7 @@ function drawItemInner(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: 
         ctx.fillStyle = t.mute;
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
-        ctx.fillText(it.text || "Frame", it.x + 2, it.y - 11, it.w);
+        ctx.fillText(it.text || tr("Frame"), it.x + 2, it.y - 11, it.w);
       }
       break;
     case "path": {

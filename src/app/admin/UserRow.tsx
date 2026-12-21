@@ -10,9 +10,9 @@ export function UserRow({ u }: { u: U }) {
   return (
     <tr className={u.disabled ? "off" : ""}>
       <td>
-        {u.name || "—"} {u.admin && <i className="badge">admin</i>} {u.disabled && <i className="badge warn">off</i>}
+        <span translate="no">{u.name || "—"}</span> {u.admin && <i className="badge">admin</i>} {u.disabled && <i className="badge warn">off</i>}
       </td>
-      <td>{u.email}</td>
+      <td translate="no">{u.email}</td>
       <td className="muted">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
       <td>{u.boards}</td>
       <td className="muted">{u.lastActive ? new Date(u.lastActive).toLocaleDateString() : "—"}</td>

@@ -542,3 +542,17 @@ mark.mention { background: #e7f0ff; color: #1c4ed8; border-radius: 4px; padding:
 .plain { list-style: none; padding: 0; }
 .checks li { margin: 4px 0; }
 .btable tr.off td { opacity: 0.6; }
+
+/* Language */
+html.i18n-wait body { visibility: hidden; }
+.lang-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mute); position: relative; }
+.lang-pick svg { flex-shrink: 0; }
+.lang-pick select { font: inherit; color: var(--ink); background: var(--ui); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; cursor: pointer; max-width: 170px; }
+.lang-pick.compact select { border-color: transparent; background: transparent; padding: 5px 4px; }
+.lang-pick.compact:hover select, .lang-pick.compact select:focus-visible { border-color: var(--line); background: var(--ui); }
+.m-lang { padding: 6px 10px 4px; }
+.m-lang .lang-pick { width: 100%; }
+.m-lang .lang-pick select { margin-left: auto; }
+.brand .landing-lang { margin-left: auto; font-weight: 400; }
+.settings .lang-pick { margin: 4px 0 8px; }
+@media (max-width: 640px) { .dash-top .lang-pick select { max-width: 96px; } }

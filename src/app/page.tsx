@@ -1,3 +1,4 @@
+import { LanguagePicker } from "@/i18n/LanguagePicker";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser, providerList } from "@/auth";
@@ -33,6 +34,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <section className="landing-l">
         <div className="brand">
           <Mark /> Tackboard
+          <LanguagePicker compact className="landing-lang" />
         </div>
         <h1>Think it through together, on one endless board.</h1>
         <p className="lead">Sticky notes, shapes, arrows and sketches on an infinite canvas. Invite your team, see their cursors live, and export to PNG, JPG or PDF.</p>

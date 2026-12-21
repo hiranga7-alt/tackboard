@@ -1,4 +1,5 @@
 "use client";
+import { getLang } from "@/i18n/i18n";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardEngine } from "./engine";
@@ -14,7 +15,7 @@ const when = (t?: number) => {
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(t).toLocaleDateString(getLang(), { month: "short", day: "numeric" });
 };
 
 /** Finds "@name" / "@email" mentions of known people in a message. */
@@ -82,8 +83,8 @@ function Thread({ c, eng, me, people, onMention, onComment, expanded, onToggle, 
         }}
         aria-expanded={expanded}
       >
-        <b>{c.author || "Someone"}</b> <small className="muted">{when(c.at)}</small>
-        <span className="thread-text">{c.text || <i className="muted">Empty comment</i>}</span>
+        <b translate="no">{c.author || "Someone"}</b> <small className="muted">{when(c.at)}</small>
+        <span className="thread-text">{c.text ? <span translate="no">{c.text}</span> : <i className="muted">Empty comment</i>}</span>
         <small className="muted">
           {n ? `${n} repl${n === 1 ? "y" : "ies"}` : "No replies"}
           {c.resolved ? " · Resolved" : ""}
@@ -93,8 +94,8 @@ function Thread({ c, eng, me, people, onMention, onComment, expanded, onToggle, 
         <div className="thread-body">
           {c.replies?.map((r, i) => (
             <div key={i} className="reply">
-              <b>{r.by}</b> <small className="muted">{when(r.at)}</small>
-              <p>{highlight(r.text, people)}</p>
+              <b translate="no">{r.by}</b> <small className="muted">{when(r.at)}</small>
+              <p translate="no">{highlight(r.text, people)}</p>
             </div>
           ))}
           {!readonly && (
@@ -182,8 +183,8 @@ export function MentionBox({ value, onChange, people, onSubmit, placeholder = "R
         <div className="mention-pop panel" role="listbox">
           {sugg.map((p, i) => (
             <button key={p.email ?? p.name} role="option" aria-selected={i === pick} className="m-item" onMouseDown={(e) => (e.preventDefault(), choose(p))}>
-              <span>{p.name}</span>
-              {p.email && <small className="muted">{p.email}</small>}
+              <span translate="no">{p.name}</span>
+              {p.email && <small className="muted" translate="no">{p.email}</small>}
             </button>
           ))}
         </div>

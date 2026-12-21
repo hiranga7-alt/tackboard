@@ -1,3 +1,4 @@
+import { getLang } from "@/i18n/i18n";
 import { useEffect, useRef, useState } from "react";
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -72,7 +73,7 @@ export function SyncPanel({ onClose, onChanged }: { onClose: () => void; onChang
           <ul className="small backups">
             {backups.list.slice(0, 6).map((b) => (
               <li key={b.name}>
-                {b.name} <span className="muted">{mb(b.size)}</span>
+                <span translate="no">{b.name}</span> <span className="muted">{mb(b.size)}</span>
               </li>
             ))}
             {!backups.list.length && <li className="muted">No backups yet.</li>}
@@ -172,9 +173,9 @@ export function SyncPanel({ onClose, onChanged }: { onClose: () => void; onChang
               {remote.map((b) => (
                 <tr key={b.id}>
                   <td>
-                    {b.name} {b.syncId && <small className="muted">(from this app)</small>}
+                    <span translate="no">{b.name}</span> {b.syncId && <small className="muted">(from this app)</small>}
                   </td>
-                  <td className="muted">{new Date(b.updatedAt).toLocaleString()}</td>
+                  <td className="muted">{new Date(b.updatedAt).toLocaleString(getLang())}</td>
                   <td className="acts">
                     <button
                       className="tb"

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
 import { RegisterSW } from "./RegisterSW";
+import { I18nInit } from "@/i18n/I18nInit";
+import { EARLY_SCRIPT } from "@/i18n/i18n";
 
 export const metadata: Metadata = {
   title: { default: "Tackboard", template: "%s · Tackboard" },
@@ -13,10 +15,14 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SCRIPT }} />
+      </head>
       <body>
         {children}
         <RegisterSW />
+        <I18nInit />
       </body>
     </html>
   );

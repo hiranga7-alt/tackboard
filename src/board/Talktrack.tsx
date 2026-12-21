@@ -1,4 +1,5 @@
 "use client";
+import { getLang } from "@/i18n/i18n";
 
 import { useEffect, useRef, useState } from "react";
 import type { BoardEngine } from "./engine";
@@ -65,7 +66,7 @@ export function TalktrackRecorder({ eng, upload, uploadPoster, onDone, onError }
       const dur = (Date.now() - started.current) / 1000;
       const { poster, w, h } = await posterOf(blob);
       const [media, posterUrl] = await Promise.all([upload(blob, setPct), uploadPoster(poster)]);
-      eng.addVideo(media, posterUrl, w, h, dur, `Talktrack · ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}`);
+      eng.addVideo(media, posterUrl, w, h, dur, `Talktrack · ${new Date().toLocaleDateString(getLang(), { month: "short", day: "numeric" })}`);
     } catch (e) {
       onError((e as Error).message || "Couldn't save the recording.");
     } finally {

@@ -1,0 +1,816 @@
+0	Permintaan gagal ({0})
+1	Sandaran dan penyegerakan
+2	Sandaran & penyegerakan
+3	Tutup
+4	Sandaran
+5	Sandaran semua papan, templat dan imej dibuat secara automatik sekali sehari dan disimpan selama 14 hari. Rakaman video tidak termasuk (gunakan Eksport semua untuknya).
+6	Sandarkan sekarang
+7	Tunjukkan folder sandaran
+8	Belum ada sandaran.
+9	Eksport atau pulihkan semua
+10	Eksport semua (.zip)
+11	Pulihkan daripada fail…
+12	Memulihkan akan menambah papan daripada fail; tiada apa-apa di komputer ini akan ditulis ganti (papan yang sudah ada ditambah sebagai salinan).
+13	Segerakkan dengan laman web Tackboard
+14	Muat naik papan dari komputer ini ke akaun web anda (untuk berkongsi dan bekerjasama), atau muat turun papan web untuk bekerja di luar talian. Di laman web, buka
+15	Tetapan → Penyegerakan aplikasi desktop
+16	dan cipta token.
+17	Alamat laman web
+18	Token
+19	Disimpan (tampal yang baharu untuk menggantikannya)
+20	Sambung
+21	Tunjukkan papan web
+22	Muat naik semua papan saya
+23	Papan web
+24	Diubah
+25	Tindakan
+26	(daripada aplikasi ini)
+27	Muat turun
+28	Imej tidak dapat disimpan
+29	Rakaman tidak dapat disimpan
+30	Permintaan AI gagal.
+31	Tackboard telah ditutup
+32	Papan anda sudah disimpan. Anda boleh menutup tab ini. Buka Tackboard semula daripada ikon aplikasinya.
+33	Tunjukkan fail
+34	Keluar
+35	Papan ini tidak dapat dibuka
+36	Semua papan
+37	Membuka…
+38	Salinan {0}
+39	Import gagal
+41	Disimpan
+42	Menyimpan…
+43	Tidak disimpan: adakah Tackboard masih berjalan?
+44	Dayakan
+45	Nyahdayakan
+46	Pentadbir
+47	← Papan
+48	Tetapan
+49	Pengguna
+50	{0} dinyahdayakan
+51	Aktif minggu ini
+52	Papan
+53	{0} dikemas kini minggu ini
+54	Tindakan, 30 hari
+55	Aktiviti, 30 hari lepas
+56	Aktiviti setiap hari dalam 30 hari lepas
+57	{0}: {1} tindakan oleh {2} orang
+58	. Suntingan dikira paling banyak sekali bagi setiap orang bagi setiap papan setiap 30 minit.
+59	Papan paling aktif
+60	Belum ada aktiviti.
+61	Papan baharu setiap minggu
+62	Minggu bermula
+63	Tiada dalam 12 minggu lepas.
+64	Cari nama atau e-mel
+65	Cari pengguna
+66	Cari
+67	Muat turun sebagai CSV
+68	Nama
+69	E-mel
+70	Menyertai
+71	Terakhir aktif
+72	Log masuk dan integrasi
+73	Pilihan log masuk:
+74	Log masuk tunggal Microsoft (Entra ID)
+75	Google dihadkan kepada domain Workspace
+76	✓ Hanya domain e-mel ini boleh log masuk: {0}
+77	– Sesiapa yang mempunyai akaun dengan penyedia log masuk boleh log masuk (tetapkan ALLOWED_EMAIL_DOMAINS untuk mengehadkannya)
+78	E-mel (jemputan, sebutan, pautan log masuk)
+79	Storan fail (imej, rakaman)
+80	Pembantu AI
+81	✓ Geganti panggilan (TURN) telah ditetapkan
+82	– Panggilan hanya menggunakan sambungan terus (tetapkan NEXT_PUBLIC_TURN_URL untuk rangkaian syarikat yang ketat)
+83	Pentadbir:
+84	Pautan ini telah tamat tempoh
+85	Minta pautan baharu daripada pemilik papan.
+86	Papan ini dilindungi
+87	Masukkan kata laluan yang diberikan oleh pemilik kepada anda.
+88	Kata laluan
+89	Kata laluan tidak betul.
+90	Buka papan
+91	Anda tiada akses
+92	Anda log masuk sebagai
+93	. Minta pemilik papan menjemput alamat e-mel ini atau menghantar pautan perkongsian kepada anda.
+94	Papan anda
+95	Suntingan langsung belum ditetapkan
+96	Tambah LIVEBLOCKS_SECRET_KEY pada pemboleh ubah persekitaran dan lancarkan semula. Lihat README.md.
+97	Papan
+98	Log keluar
+99	Laman utama
+101	Berfikir bersama di papan tanpa had.
+102	Nota lekit, bentuk, anak panah dan lakaran pada kanvas tanpa had. Jemput pasukan anda, lihat kursor mereka secara langsung, dan eksport ke PNG, JPG atau PDF.
+103	Semak peti masuk anda: kami telah menghantar pautan log masuk.
+104	Teruskan dengan
+106	Hantar pautan melalui e-mel
+107	Hanya akaun daripada organisasi anda boleh log masuk di sini. Gunakan e-mel kerja anda.
+108	Akaun ini telah dinyahdayakan oleh pentadbir.
+109	Log masuk gagal ({0}). Sila cuba lagi.
+110	Cuba papan demo tanpa log masuk →
+111	Persediaan diperlukan.
+112	Tambah pemboleh ubah persekitaran ini dalam Vercel (atau .env.local) dan lancarkan semula:
+113	Nama token
+114	Cipta token
+115	Salin token ini sekarang.
+116	Token ini tidak akan ditunjukkan lagi.
+117	Token baharu
+118	Salin
+119	Alamat laman untuk aplikasi desktop:
+120	Dicipta
+121	Terakhir digunakan
+122	Tidak pernah
+123	Batalkan
+124	Belum ada token.
+125	Log masuk sebagai
+126	Penyegerakan aplikasi desktop
+127	Aplikasi desktop Tackboard boleh memuat naik papannya ke sini dan memuat turun papan dari sini. Dalam aplikasi desktop, buka
+128	Segerakkan dengan web
+129	, kemudian tampal alamat laman ini dan token dari bawah.
+130	Penyedia AI
+131	Tetapan AI
+132	Tutup pembantu
+133	Pembantu belum ditetapkan.
+134	Terangkan apa yang anda mahu dan pembantu akan menciptanya di papan. Ia juga boleh bekerja dengan kandungan sedia ada: pilih item dahulu untuk memfokuskannya.
+136	Buat asal
+137	sedang mencipta…
+138	cth. Jadikan nota ini carta alir
+139	Tetapkan penyedia dahulu
+140	Tanya pembantu AI
+141	Menggunakan
+142	Cipta
+143	Kunci hanya disimpan di komputer ini dan hanya dihantar kepada penyedia yang anda pilih. Biarkan medan kosong untuk mengekalkan kunci yang disimpan.
+144	Kunci API Anthropic (Claude)
+146	Kunci API OpenAI (ChatGPT)
+148	Model (pilihan)
+149	Model Claude
+150	Model OpenAI
+151	Dapatkan kunci di console.anthropic.com dan platform.openai.com. Untuk membuang kunci, taip
+152	Simpan
+153	Tanya AI
+154	Mahu mula dari mana? Terangkan apa yang anda mahu cipta…
+155	Terangkan apa yang anda mahu AI cipta
+156	Sembunyikan bar gesaan
+157	Sembunyikan (tunjukkan semula daripada ⋮ → Paparan)
+158	Pautan itu menghala ke bingkai yang sudah tiada.
+159	Memuat naik {0} imej…
+160	Memuat naik imej…
+161	{0} item dimuatkan. Ctrl+Z untuk buat asal.
+162	Membaca sandaran Miro…
+163	Mengimport imej {0} daripada {1}…
+164	“{0}” diimport: {1} imej. Miro menyulitkan baki sandaran .rtb, jadi susun aturnya tidak dapat dibaca.
+165	{0} imej diimport daripada “{1}”.
+166	Belum ada apa-apa untuk dieksport.
+167	Mengeksport…
+168	Tambah bingkai dahulu: setiap bingkai menjadi satu slaid (Format → Slaid).
+169	{0} ditambah. Ctrl+Z untuk membuangnya.
+170	Alatan
+171	Sisip · {0}
+172	Sisip
+173	Templat · {0}
+174	Pustaka bentuk dan ikon
+175	Muat naik imej
+176	Semak imbas templat
+177	Benamkan pautan atau video
+178	Rajah daripada Mermaid / PlantUML
+179	Kemaskan (susun atur automatik) atas ke bawah
+180	Susun
+181	Dikemaskan. Ctrl+Z untuk buat asal.
+182	Pilih item yang bersambung dahulu (atau tiada untuk seluruh papan).
+183	Kemaskan (susun atur automatik) kiri ke kanan
+184	Lapisan
+185	Paparan
+186	Ulasan
+187	Penglibatan
+188	Kunci / buka kunci pilihan
+189	Eksport data / inventori (.csv)
+190	{0} bar gesaan AI
+191	{0} bar sisi papan
+192	Cari dalam papan
+193	Sunting
+194	Buat semula
+195	Pilih semua
+196	Muatkan papan
+197	Zum ke pilihan
+198	Bentangkan bingkai
+199	Grid: titik
+200	Grid: garis
+201	Grid: tiada
+202	Panduan pintar {0}
+203	Keutamaan
+204	Lekap ke grid {0}
+205	Eksport sebagai {0}
+206	Papan baharu
+207	Pendua papan
+208	Pintasan papan kekunci
+209	Bantuan
+210	Pemasa dan undian
+211	Rakam Talktrack (skrin + suara)
+212	Butiran papan
+213	Sejarah versi
+214	Semakan kebolehcapaian
+215	Kebolehcapaian
+216	Sunting teks
+217	Bar sisi papan
+218	Nama papan
+219	Belum ada apa-apa untuk dilihat: perubahan dijejak mulai lawatan anda yang seterusnya.
+220	Lihat sahaja
+221	Penglibatan: pemasa dan undian
+222	Import / Eksport
+223	Eksport seluruh papan
+224	Imej PNG
+225	Imej JPG
+226	Dokumen PDF
+227	SVG (tajam pada sebarang saiz)
+228	Lukisan Visio (.vsdx)
+229	Bingkai sebagai halaman PDF
+230	Bingkai sebagai imej PNG (.zip)
+231	Fail papan (.json)
+232	Data / inventori (.csv)
+233	Eksport pilihan
+234	Import
+235	Fail Tackboard (.json)…
+236	Sandaran Miro (.rtb)…
+237	Daripada pautan papan Miro…
+238	Rajah daripada Mermaid / PlantUML…
+239	Kemas kini data daripada CSV…
+240	Pintasan
+241	Talktrack memerlukan storan fail, yang belum ditetapkan untuk papan ini.
+242	Pilih (V)
+243	Pilih
+244	Tangan (H)
+245	Tangan
+246	Penuding laser (G)
+247	Penuding laser
+248	🔒 Mod peribadi
+249	Apa yang anda tambah disembunyikan daripada orang lain sehingga didedahkan
+250	Dedahkan semua
+251	Mengikuti {0}
+252	{0} sedang membentang
+253	Berhenti mengikuti
+254	Ikuti
+255	Semua orang mengikuti anda
+256	Henti
+257	Perubahan sejak lawatan terakhir anda
+258	Lihat perubahan
+259	Tutup
+260	Versi daripada {0} dipulihkan. Ctrl+Z untuk kembali.
+261	Bar gesaan disembunyikan. Tunjukkan semula daripada ⋮ → Paparan.
+262	Zum keluar
+263	Zum keluar (−)
+264	Set semula ke 100%
+265	Zum masuk
+266	Zum masuk (+)
+267	Muatkan papan (Shift+1)
+268	Muatkan
+269	Warna {0}
+270	Bentuk
+271	Tambah baris di bawah sel yang dipilih
+272	+ Baris
+273	Tambah lajur di kanan sel yang dipilih
+274	+ Lajur
+275	Padam baris sel yang dipilih
+276	− Baris
+277	Padam lajur sel yang dipilih
+278	− Lajur
+279	Garisan {0}
+280	Kepala anak panah: {0}
+282	Putus-putus
+283	Lebih nipis
+284	Lebih tebal
+285	Jajar {0}
+287	Teks lebih kecil
+288	Teks lebih besar
+289	Pautkan ke bingkai atau halaman web
+290	Pautan
+291	Kumpulkan (Ctrl+G)
+292	Kumpulkan
+293	Nyahkumpul (Ctrl+Shift+G)
+294	Nyahkumpul
+295	Beri reaksi
+296	Buka kunci (Ctrl+Shift+L)
+297	Kunci (Ctrl+Shift+L)
+298	Buka kunci
+299	Kunci
+300	Buka paparan langsung fail atau video ini
+301	▶ Pratonton
+302	Balas
+303	Medan data (IP, model, pemilik…)
+304	Data
+305	Padam
+306	Tindakan lain
+307	“{0}” ditambah. Ctrl+Z untuk membuangnya.
+308	Data {0} item dikemas kini{1}. Ctrl+Z untuk buat asal.
+309	Tiada baris sepadan dengan item di papan ini (dipadankan mengikut Id atau Label).
+310	{0} ditambah. Ctrl+Z untuk membuangnya.
+311	Dibenamkan. Ctrl+klik kad untuk membukanya.
+312	Faham
+313	Ini bukan fail Tackboard:
+314	Buka fail papan
+315	Pilih fail .json yang dieksport daripada Tackboard, atau tampal kandungannya. Ini menggantikan kandungan papan; Ctrl+Z mengembalikannya.
+316	JSON papan
+318	Pilih fail
+319	Batal
+320	Muatkan
+321	Import daripada Miro
+322	Membawa masuk nota lekit, bentuk, teks, bingkai, penyambung dan imej pada kedudukan asalnya. Semuanya ditambah ke papan ini.
+323	Pautan papan Miro
+324	Token akses Miro
+326	Simpan data asal Miro untuk dimuat turun (untuk penyelesaian masalah)
+327	Bagaimana untuk mendapatkan token akses?
+328	Dalam Miro, buka profil anda →
+329	Your apps
+330	Create new app
+331	(sebarang nama).
+332	Di bawah
+333	Permissions
+334	, tandakan
+336	Klik
+337	Install app and get OAuth token
+338	, pilih pasukan yang memiliki papan itu, dan salin token.
+339	Token hanya digunakan sekali untuk import ini dan tidak disimpan.
+340	Mengimport…
+341	“{0}” diimport
+342	item ditambah ke papan ini. Ctrl+Z membuang semuanya sekali gus.
+343	Dibawa masuk
+344	Dianggarkan
+345	Tidak diimport
+346	(tidak tersedia melalui API Miro atau belum disokong)
+347	Muat turun data asal Miro
+348	Selesai
+349	Menu papan
+350	Aktiviti
+351	Butiran
+352	Status
+353	Tiada status
+354	Eksport
+355	Warna latar belakang
+356	Latar belakang {0}
+357	Klik sekali lagi untuk memadam papan ini
+358	Padam papan…
+359	Arahan
+360	Grid
+361	Titik
+362	Garis
+363	Tiada grid
+364	Zum ke 100%
+365	Bar gesaan AI
+366	Roda tetikus
+367	Penjajaran objek (panduan pintar)
+368	Lekap ke grid
+369	Pintasan satu kekunci
+370	Kurangkan gerakan
+371	Pemilihan tepat
+372	Bezakan tanpa warna
+373	Benarkan mikrofon (dan kamera) dalam pelayar untuk menyertai.
+374	Sertai dengan audio
+375	Sertai panggilan ({0})
+376	Mulakan panggilan
+377	Sertai dengan video
+378	Panggilan
+379	Senyapkan
+380	Nyahsenyap
+381	Senyapkan mikrofon
+382	Nyahsenyapkan mikrofon
+383	Matikan kamera
+384	Hidupkan kamera
+385	{0} dalam panggilan
+386	Menunggu orang lain…
+387	Tinggalkan
+388	Warna dan kelegapan
+389	Warna
+390	Dakwat (menyesuaikan mod gelap)
+391	Dakwat
+392	Warna tersuai
+393	Tersuai…
+394	Tiada isian
+395	Terkini {0}
+396	Kelegapan
+397	Tutup ulasan
+398	Terbuka {0}
+399	Selesai {0}
+400	Semua
+401	Tunjukkan ulasan yang selesai di papan
+402	Tiada ulasan terbuka. Tekan C dan klik papan untuk menambah.
+403	Tiada apa-apa di sini.
+404	Ulasan kosong
+406	Belum ada balasan
+407	· Selesai
+408	Buka semula
+409	✓ Selesaikan
+410	Padam bebenang
+411	Hantar
+412	Log masuk untuk berkongsi
+413	Itu tidak kelihatan seperti alamat web.
+414	Hanya alamat web (https://…) boleh dibenamkan.
+415	▶ {0} · Ctrl+klik untuk menonton
+416	Tampal pautan ke halaman web, dokumen atau YouTube. Ia menjadi kad di papan; Ctrl+klik (atau klik semasa membentang) untuk membukanya.
+417	Alamat
+418	Tajuk (pilihan)
+419	Benamkan
+420	Sembunyikan bar sisi
+421	Cari papan
+422	Memuatkan…
+423	Berbintang
+424	Terkini
+425	Pratonton {0}
+426	Buka dalam tab baharu
+427	Jika ia kekal kosong, fail itu tidak dikongsi untuk dilihat atau anda perlu log masuk ke
+428	: gunakan Buka dalam tab baharu.
+429	Versi tidak dapat dimuatkan
+430	Versi itu tidak dapat dimuatkan
+431	Versi tidak dapat disimpan
+432	Kembali ke papan
+433	Menyambung ke papan…
+434	Papan tanpa tajuk
+435	Aktiviti tidak dapat dimuatkan
+436	Menyambung semula…
+437	Luar talian
+438	{0} orang lain di sini
+439	Kongsi
+440	{0} daripada {1}
+441	Tiada padanan
+442	Padanan sebelumnya
+443	Padanan seterusnya
+444	Tutup carian
+445	Taip arahan atau cari…
+446	Arahan
+447	Tiada arahan yang sepadan.
+448	Pembentangan
+449	Slaid sebelumnya
+450	Slaid seterusnya
+451	Keluar
+452	Sedang berjalan
+453	Dalam semakan
+454	Diluluskan
+455	Diarkibkan
+456	Pemasa
+457	Masa tamat
+458	Undian
+459	Klik item untuk mengundi ·
+460	Keputusan undian
+461	Tamatkan…
+462	Lihat keputusan
+463	Semua orang di papan melihat kiraan detik, dengan bunyi di penghujungnya.
+464	Minit
+465	Mula
+466	Jeda
+467	Sambung semula
+468	+1 min
+469	Setiap orang klik nota lekit, bentuk atau kad yang mereka suka. Undian ditunjukkan apabila sesi tamat.
+470	Undian bagi setiap orang
+471	Mulakan undian
+472	Undian sedang dibuka.
+473	Undian telah ditutup.
+474	orang telah
+475	orang telah
+476	Tamatkan undian dan tunjukkan keputusan
+477	Buka semula undian
+478	Kosongkan undian
+479	Mod peribadi
+480	Semasa aktif, apa yang ditambah oleh setiap orang disembunyikan daripada orang lain (mereka melihat kad kelabu “Peribadi”) sehingga anda mendedahkannya. Sesuai untuk sumbang saran senyap dan retro yang jujur.
+481	Dedahkan semua dan tamatkan mod peribadi
+482	Mulakan mod peribadi
+483	Bawa semua orang kepada anda
+484	Semua orang di papan mengikuti paparan anda semasa anda menggerak dan mengezum, sehingga anda berhenti atau mereka berhenti mengikuti.
+485	Berhenti memimpin
+486	Minta semua orang mengikuti saya
+487	Tiada orang lain di sini sekarang
+488	Setem
+489	Klik setem untuk meletakkannya pada item yang dipilih (atau di tengah skrin).
+490	Setem {0}
+491	Versi disimpan secara automatik setiap 10 minit semasa papan berubah. Memulihkan menggantikan papan dengan versi itu; Ctrl+Z membuat asal.
+492	Namakan versi ini (cth. Sebelum bengkel)
+493	Nama versi
+494	Simpan versi sekarang
+495	Belum ada versi. Versi muncul apabila papan berubah.
+496	Pulihkan
+497	Pemilik
+498	Terakhir disimpan
+499	Disimpan di
+500	Item
+501	Saiz
+502	{0} MB
+503	{0} KB
+504	Sejak lawatan terakhir anda (
+505	baharu,
+506	diubah,
+507	Tunjukkan
+508	Tiada yang baharu.
+509	perkara untuk disemak. Ini membantu orang yang kurang penglihatan, buta warna atau menggunakan pembaca skrin.
+510	Tiada masalah ditemui: kontras, saiz teks dan label semuanya baik.
+511	Pautkan ke
+512	Tambah bingkai untuk memautkan skrin (Format → Prototaip).
+513	Alamat web
+514	Tetapkan
+515	Buang pautan
+516	Ctrl+klik untuk membuka pautan; semasa membentang, klik sahaja.
+517	Beri reaksi {0}
+519	Medan data…
+520	Kemaskan: atas ke bawah
+521	Kemaskan: kiri ke kanan
+522	Alih ke lapisan
+523	Lapisan asas
+524	Urus lapisan…
+525	Bawa ke hadapan
+526	Hantar ke belakang
+527	Pendua
+529	Tambah item baharu ke lapisan ini
+530	Tunjukkan lapisan
+531	Sembunyikan lapisan
+532	Buka kunci lapisan
+533	Kunci lapisan
+534	Naikkan
+535	Naikkan {0}
+536	Namakan semula
+537	Namakan semula {0}
+538	Padam lapisan (itemnya dialih ke lapisan asas)
+539	Padam {0}
+540	Tutup lapisan
+541	Item baharu masuk ke lapisan yang diserlahkan. Sembunyikan lapisan untuk mengurangkan kesesakan; kunci supaya kandungannya tidak berganjak. Pilih item dan gunakan ⋯ → Alih ke lapisan.
+542	Lapisan {0}
+543	Nama lapisan baharu
+544	Tambah lapisan
+545	Medan data
+546	Data ·
+547	Tutup medan data
+548	Nama medan
+549	Nilai {0}
+550	Buang {0}
+551	+ Tambah medan
+552	Tunjukkan di papan
+553	Medan disertakan dalam Import / Eksport → Data (CSV), jadi anda boleh mengurus inventori dalam hamparan.
+554	CSV tiada baris.
+555	Tambah lajur Id atau Label supaya baris dapat dipadankan dengan item.
+556	Rajah daripada Mermaid atau PlantUML
+557	Tampal kod rajah. Carta alir, rajah jujukan dan peta minda Mermaid, serta rajah jujukan dan komponen PlantUML, menjadi bentuk dan penyambung yang boleh disunting.
+558	Kod rajah
+559	Sisip rajah
+560	Tutup aktiviti
+561	Belum ada apa-apa. Suntingan, ulasan, sebutan dan perkongsian muncul di sini.
+562	Bentuk asas
+563	Carta alir
+564	Bentuk dan ikon
+565	Cari bentuk dan 2,000+ ikon
+566	Cari bentuk dan ikon
+567	Bentuk
+568	Ikon
+569	Tiada ikon sepadan dengan “
+570	”. Cuba router, cloud, user, lock…
+571	Penyambung
+572	Kurang
+573	Semua {0}
+574	Bentuk anda
+575	Muat naik SVG atau imej
+576	Ikon: Lucide (lesen ISC). Dwiklik ikon di papan untuk melabelkannya.
+577	Kongsi papan
+578	Jemputan dihantar kepada {0}.
+579	{0} ditambah. Mereka mendapat akses selepas log masuk dengan e-mel itu.
+581	E-mel untuk dijemput
+582	Peranan
+583	Boleh sunting
+584	Boleh mengulas
+585	Boleh lihat
+586	Jemput
+587	Orang yang mempunyai akses
+588	Setakat ini hanya anda.
+589	· menyertai melalui pautan
+590	Peranan untuk {0}
+591	Buang
+592	Pautan perkongsian
+593	Akses pautan
+594	Mati: hanya orang yang dijemput di atas
+595	Sesiapa yang log masuk dengan pautan boleh lihat
+596	Sesiapa yang log masuk dengan pautan boleh mengulas
+597	Sesiapa yang log masuk dengan pautan boleh sunting
+598	Pautan disalin.
+599	Pilih pautan dan salin.
+600	Set semula
+601	Kata laluan dan tamat tempoh
+602	Kata laluan telah ditetapkan (taip untuk menukar)
+603	Wajibkan kata laluan (pilihan)
+604	Kata laluan pautan
+605	Pautan berhenti berfungsi pada
+606	Tarikh tamat tempoh pautan
+607	Tidak pernah tamat tempoh
+608	Orang yang sudah menyertai mengekalkan akses; ini hanya terpakai kepada orang baharu yang membuka pautan.
+609	Mematikan pautan juga membuang orang yang menyertai melaluinya.
+610	Slack atau Microsoft Teams
+611	Siarkan ulasan, sebutan dan suntingan ke saluran. Tampal alamat Incoming Webhook daripada Slack, atau daripada aliran kerja Teams (“Siarkan ke saluran apabila permintaan webhook diterima”).
+612	Alamat webhook
+613	Putuskan sambungan
+614	Rakaman skrin dibatalkan atau tidak dibenarkan.
+615	Pelayar ini tidak dapat merakam skrin.
+616	Rakaman tidak dapat disimpan.
+617	Merakam
+618	Henti dan tambah ke papan
+619	Menyimpan rakaman…
+620	Video
+621	Rakaman ini tidak tersedia.
+622	{0} · {1} papan
+623	Templat
+624	Kategori templat
+625	Semua templat
+626	Templat saya
+627	Kegunaan
+628	Jenis
+629	Pelan tindakan
+630	Templat format
+631	Cari templat mengikut nama atau kegunaan
+632	Cari templat
+633	Buka galeri ini apabila mencipta papan baharu
+634	Tunjukkan apabila mencipta papan
+635	Tutup templat
+636	Hasil untuk “{0}”
+637	Isih mengikut
+638	Isih templat
+639	Disyorkan
+640	Nama (A–Z)
+641	Langkau persediaan: setiap pelan tindakan mencipta ruang dengan beberapa papan sedia guna.
+642	+ Simpan
+643	papan ini
+644	sebagai templat
+645	Belum ada apa-apa di papan untuk disimpan.
+646	Disimpan. Ia ada dalam Templat saya pada setiap papan.
+647	Nama templat
+648	Pratonton {0}
+649	Pelan tindakan
+650	Guna pelan tindakan
+651	Guna templat
+652	Pratonton
+653	Padam templat ini
+654	Anda belum menyimpan sebarang templat. Buka papan yang anda suka dan simpannya di sini.
+655	Tiada templat sepadan dengan “{0}”.
+656	‹ Kembali
+658	Format dan aliran
+659	Garisan penyambung
+660	Teks
+661	Nota lekit
+662	Pen, penyerlah, pemadam
+663	Ulasan
+664	Bingkai
+665	Peta minda
+666	Alatan lain
+667	Buat asal (Ctrl+Z)
+668	Buat semula (Ctrl+Shift+Z)
+669	Bentangkan bingkai sebagai slaid
+670	Pilihan alat
+671	Bentuk dan garisan
+672	Lebih banyak bentuk dan ikon
+673	Klik bentuk, kemudian klik (atau seret) di papan.
+674	Warna nota lekit
+675	Nota lekit {0}
+676	Warna tersuai nota lekit
+677	Warna tersuai…
+678	Petua: dwiklik ruang kosong untuk mencipta nota lekit dengan cepat.
+679	Lukis
+680	Pen
+681	Penyerlah
+682	Pemadam
+683	Warna tersuai pen
+684	Ketebalan
+685	Ketebalan {0}
+686	Seret di atas lakaran pen dan penyerlah untuk memadamnya.
+687	Gaya
+688	Kepala anak panah
+689	Seret dari satu item ke item lain; garisan kekal bersambung apabila item dialihkan.
+690	Tangan (gerak)
+691	Rakam Talktrack
+692	Keputusan (carta alir)
+693	Pangkalan data (carta alir)
+694	Jadual
+695	Jadual ringkas
+696	Penjejak projek
+697	Tunggakan produk
+698	Penjejak kebergantungan
+699	Garis masa
+700	Garis masa ringkas
+701	Peta hala tuju
+702	Carta Gantt
+703	Kanban
+704	Kanban ringkas
+705	Papan tugasan
+706	Penjejak pepijat
+707	Saluran kandungan
+708	Matriks
+709	Matriks 2×2
+710	Matriks Eisenhower
+711	Impak / usaha
+712	Peta perjalanan pelanggan
+713	Dokumen
+714	Slaid
+715	Tambah slaid 16:9
+716	Dek 3 slaid
+717	Prototaip
+718	Rajah dengan AI
+719	Rajah daripada kod (Mermaid, PlantUML)
+720	Aktiviti penglibatan
+721	Talktrack
+723	Pemberitahuan
+724	Belum ada apa-apa. Sebutan, jemputan dan ulasan muncul di sini.
+725	Mencipta {0}…
+726	Ruang “{0}” dengan {1} papan telah dicipta.
+727	Memuat naik imej {0} daripada {1}…
+728	{0} tidak dapat diimport: {1}
+729	Navigasi papan
+730	Dikongsi dengan saya
+731	Ruang
+732	+ Ruang baharu
+733	Nama ruang
+734	Nama ruang baharu
+735	+ Ruang daripada pelan tindakan
+737	Mulakan sesuatu yang baharu
+738	Templat untuk peranan anda
+739	Sambung kerja
+741	+ Papan baharu di sini
+742	Susun atur
+743	Senarai
+744	Bintangkan papan untuk menyimpannya di sini.
+745	Apabila seseorang menjemput {0}, papan mereka muncul di sini.
+746	Belum ada papan dalam ruang ini.
+747	Belum ada papan. Cipta satu di atas.
+748	Semua templat format…
+749	Daripada pelan tindakan
+750	Ruang kosong
+751	Import daripada
+752	Teroka templat
+753	Cari papan, atau terangkan papan untuk dicipta oleh AI
+754	Cari papan dan templat
+755	Cari atau tanya
+756	✨ Cipta papan dengan AI: “
+757	Cari templat untuk “
+758	Papan kosong
+759	Lebih banyak templat
+760	Pelan tindakan · 100+ templat
+761	Klik {0} sekali lagi untuk {1} “{2}”.
+762	“{0}” dibuang.
+763	Ruang
+764	Terakhir dibuka
+765	Diubah
+766	Ruang untuk {0}
+767	Anda
+768	Nyahbintang {0}
+769	Bintangkan {0}
+770	Nyahbintang
+771	Bintangkan
+772	item ·
+773	Alih ke ruang
+774	Tiada ruang
+x756	Mesyuarat & bengkel
+x757	Idea & sumbang saran
+x758	Penyelidikan & reka bentuk
+x759	Aliran kerja agile
+x760	Strategi & perancangan
+x761	Rajah & pemetaan
+x762	Pembentangan & slaid
+x763	Rangka wayar & prototaip
+x764	Semua peranan
+x765	Kejuruteraan
+x766	Pengurusan produk
+x767	Pengurusan projek
+x768	Reka bentuk
+x769	Jurulatih agile
+x770	Prototaip
+x771	Rajah
+x772	Jadual
+x773	Garis masa
+x774	Matriks
+x775	Dokumen
+x776	Rajah
+x777	Dokumen
+x778	Format
+x779	Sandaran Miro (.rtb)
+x786	Imej
+x787	Fail Tackboard (.json)
+x788	Papan → Eksport → Simpan sebagai sandaran dalam Miro
+x789	Bentuk, teks, penyambung dan imej
+x790	Fail → Eksport → Visio (VSDX) atau CSV data bentuk
+x791	Eksport → CSV
+x792	Eksport → CSV (nota lekit)
+x793	Fail → Eksport → Visio XML
+x794	Eksport papan sebagai imej (PNG/JPG)
+x795	Satu atau lebih imej
+x796	Dieksport daripada Tackboard
+x797	Petakan proses
+x798	Sumbang saran
+x799	Rancang projek
+x800	Rajah rangkaian
+x801	{0} balasan
+x802	1 balasan
+x803	Peribadi
+x804	{0} balasan · buka bebenang untuk membaca
+x805	1 balasan · buka bebenang untuk membaca
+x806	Disimpan di komputer ini. Berfungsi tanpa internet.
+x807	Bahasa
+x808	Selamat hari Ahad
+x809	Selamat hari Ahad, {0}
+x810	Selamat hari Isnin
+x811	Selamat hari Isnin, {0}
+x812	Selamat hari Selasa
+x813	Selamat hari Selasa, {0}
+x814	Selamat hari Rabu
+x815	Selamat hari Rabu, {0}
+x816	Selamat hari Khamis
+x817	Selamat hari Khamis, {0}
+x818	Selamat hari Jumaat
+x819	Selamat hari Jumaat, {0}
+x820	Selamat hari Sabtu
+x821	Selamat hari Sabtu, {0}

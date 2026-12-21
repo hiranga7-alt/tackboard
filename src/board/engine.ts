@@ -4,6 +4,7 @@ import { layered, type Dir } from "./layout";
 import type { BoardMeta, Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
 import { LIGHT_THEME } from "./types";
 import { colorName } from "./a11y";
+import { onLangChange, t as tr } from "../i18n/i18n";
 
 export interface UIState {
   tool: Tool;
@@ -196,6 +197,8 @@ export class BoardEngine {
       this.onChange?.();
     });
     this.cleanups.push(() => void off());
+    const offLang = onLangChange(() => this.redraw());
+    this.cleanups.push(() => void offLang());
     this.readTheme();
     document.fonts?.ready.then(() => this.redraw());
     this.cursor();
@@ -603,7 +606,7 @@ export class BoardEngine {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = `500 ${Math.min(16, it.h / 4)}px ${t.font}`;
-      ctx.fillText("🔒 Private", it.x + it.w / 2, it.y + it.h / 2);
+      ctx.fillText("🔒 " + tr("Private"), it.x + it.w / 2, it.y + it.h / 2);
       ctx.restore();
     }
     for (const it of this.store.list()) {

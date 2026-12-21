@@ -1,4 +1,5 @@
 "use client";
+import { getLang } from "@/i18n/i18n";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { checkBoard } from "./a11y";
@@ -29,7 +30,7 @@ const ago = (t: number) => {
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(t).toLocaleString(getLang(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
 
 export const STATUS: Record<BoardStatus, { label: string; color: string }> = {
@@ -365,13 +366,13 @@ export function DetailsModal({ eng, name, info, onClose }: { eng: BoardEngine; n
         {info?.created && (
           <>
             <dt>Created</dt>
-            <dd>{new Date(info.created).toLocaleString()}</dd>
+            <dd>{new Date(info.created).toLocaleString(getLang())}</dd>
           </>
         )}
         {info?.updated && (
           <>
             <dt>Last saved</dt>
-            <dd>{new Date(info.updated).toLocaleString()}</dd>
+            <dd>{new Date(info.updated).toLocaleString(getLang())}</dd>
           </>
         )}
         {info?.location && (

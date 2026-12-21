@@ -9,6 +9,7 @@ import { blueprintBoards, markNew, touchOpened, type Blueprint, type TemplateSto
 import type { BoardsNav } from "@/board/BoardCanvas";
 import { Home, type HomeBackend } from "@/home/Home";
 import { SyncPanel } from "./SyncPanel";
+import { initI18n, t } from "@/i18n/i18n";
 import type { HomeBoard } from "@/home/types";
 import type { Uploader } from "@/board/images";
 import type { AiBridge } from "@/board/AiPanel";
@@ -248,7 +249,7 @@ function BoardView({ id }: { id: string }) {
       history={history}
       info={{ created: board.createdAt, updated: board.updatedAt, location: "This computer (Show files → boards)" }}
       onNewBoard={async () => {
-        const nid = (await createBoard("Untitled board")).id;
+        const nid = (await createBoard(t("Untitled board"))).id;
         markNew(nid);
         location.hash = `#/b/${nid}`;
       }}
@@ -286,4 +287,5 @@ function BoardView({ id }: { id: string }) {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+// Apply the saved language first so the app never flashes in English.
+void initI18n().finally(() => createRoot(document.getElementById("root")!).render(<App />));

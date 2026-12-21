@@ -1,4 +1,5 @@
 "use client";
+import { getLang } from "@/i18n/i18n";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { drawItem, union } from "./draw";
@@ -79,7 +80,7 @@ export function TemplateGallery({ onPick, onClose, onBlueprint, store, current, 
     } else if (view.kind === "formats") {
       list = FORMAT_TEMPLATES.filter((f) => view.tab === "All" || f.tab === view.tab).map((f) => ({ key: f.id, name: f.name, desc: f.tab, tags: f.tab, build: f.build }));
     } else if (view.kind === "mine") {
-      list = (mine ?? []).map((t) => ({ key: t.id, name: t.name, desc: t.createdAt ? `Saved ${new Date(t.createdAt).toLocaleDateString()}` : "Your template", saved: t, build: () => structuredClone(t.items) }));
+      list = (mine ?? []).map((t) => ({ key: t.id, name: t.name, desc: t.createdAt ? `Saved ${new Date(t.createdAt).toLocaleDateString(getLang())}` : "Your template", saved: t, build: () => structuredClone(t.items) }));
     } else {
       const ts = TEMPLATES.filter((t) => view.kind === "all" || inCategory(t, view.cat));
       if (sort === "rec") ts.sort((a, b) => rank(a) - rank(b));

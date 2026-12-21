@@ -265,6 +265,14 @@ The board works with touch: one finger pans (or moves what you touch), two finge
 
 People listed in `ADMIN_EMAILS` get **/admin**: number of people, active people and boards this week, activity per day for 30 days, busiest boards, new boards per week, a searchable list of people (joined, boards, last active) with **Turn off / Turn on** for accounts, a CSV download, and an overview of which sign-in options and integrations are set up. For company-only sign-in, set `ALLOWED_EMAIL_DOMAINS`, and optionally Microsoft single sign-on or `AUTH_GOOGLE_HD`.
 
+## Languages
+
+Menus, buttons and messages are available in English, Spanish, German, Japanese, Chinese (Simplified and Traditional), Bahasa Indonesia and Bahasa Melayu. The first visit follows the browser's language; anyone can change it from the globe menu on the home page, the sign-in page, **Settings**, or the board menu → **Preferences**. The choice is remembered per browser (and per computer in the desktop app).
+
+Board content is never translated: board names, sticky notes, comments, people's names and the contents of templates stay as written.
+
+How it works: `src/i18n/i18n.ts` watches the page and swaps English interface text for the chosen language, using the dictionaries in `src/i18n/locales/`. Anything marked `translate="no"` (user content) is left alone; text drawn on the canvas uses `t()`. To change or add a translation, edit the files in `scripts/i18n/` (`<lang>.tsv`, plus `extra.tsv`) and run `python3 scripts/build-locales.py`.
+
 ## Ideas for next steps
 
 A minimap, more stencil libraries, and two-way automatic sync between the desktop app and the website.
