@@ -788,6 +788,20 @@ export function drawComment(ctx: CanvasRenderingContext2D, it: Item, t: Theme) {
     .map((s) => s[0]!.toUpperCase())
     .join("");
   ctx.fillText(ini || "?", x + w / 2, y + h / 2 + 1);
+  // reply count / resolved tick
+  const n = it.replies?.length ?? 0;
+  if (n || it.resolved) {
+    const bx = x + w,
+      by = y,
+      r = h * 0.26;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fillStyle = it.resolved ? "#2b8a3e" : "#e5484d";
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = `700 ${r * 1.2}px ${t.font}`;
+    ctx.fillText(it.resolved ? "✓" : String(n), bx, by + 0.5);
+  }
 }
 
 /** The text card shown next to a selected comment. */
@@ -797,7 +811,7 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
     lh = fs * 1.35,
     pad = 12;
   const lines = wrap(ctx, it.text || "Empty comment", W - pad * 2, fs, t.font).slice(0, 12);
-  const H = pad * 2 + lh * (lines.length + 1);
+  const H = pad * 2 + lh * (lines.length + 1) + (it.replies?.length ? lh : 0);
   const x = it.x + it.w + 10,
     y = it.y;
   ctx.fillStyle = "rgba(0,0,0,.12)";
@@ -818,6 +832,12 @@ export function drawCommentCard(ctx: CanvasRenderingContext2D, it: Item, t: Them
   ctx.fillText(it.author || "Comment", x + pad, y + pad + lh / 2, W - pad * 2);
   ctx.font = `${fs}px ${t.font}`;
   lines.forEach((l, i) => ctx.fillText(l, x + pad, y + pad + lh * (i + 1.5)));
+  const n = it.replies?.length ?? 0;
+  if (n) {
+    ctx.fillStyle = t.mute;
+    ctx.font = `${fs - 2}px ${t.font}`;
+    ctx.fillText(`${n} repl${n === 1 ? "y" : "ies"} · open the thread to read`, x + pad, y + pad + lh * (lines.length + 1.5));
+  }
 }
 
 /**

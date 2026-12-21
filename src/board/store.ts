@@ -189,6 +189,8 @@ export class ViewStore implements Store {
   private ids = new Set<string>();
   /** layers that are locked, for the engine's lock checks */
   lockedLayers = new Set<string>();
+  /** resolved comments stay hidden unless this is on */
+  showResolved = false;
   /** items hidden by private mode (others' work), drawn as placeholders */
   privateItems: Item[] = [];
   private off: () => void;
@@ -214,8 +216,9 @@ export class ViewStore implements Store {
     this.lockedLayers = new Set((meta.layers ?? []).filter((l) => l.locked).map((l) => l.id));
     const me = this.me();
     const privOn = !!meta.priv?.on;
-    const hide = (it: Item) => (it.layer && hiddenLayers.has(it.layer)) || (privOn && it.priv && it.priv !== me);
-    if (!hiddenLayers.size && !src.some((i) => i.priv && privOn && i.priv !== me)) {
+    const hideResolved = !this.showResolved;
+    const hide = (it: Item) => (it.layer && hiddenLayers.has(it.layer)) || (privOn && it.priv && it.priv !== me) || (hideResolved && it.type === "comment" && it.resolved);
+    if (!hiddenLayers.size && !src.some((i) => (i.priv && privOn && i.priv !== me) || (hideResolved && i.resolved))) {
       this.cache = src;
       this.ids = new Set(src.map((i) => i.id));
       this.privateItems = [];

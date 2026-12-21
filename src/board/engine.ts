@@ -288,6 +288,13 @@ export class BoardEngine {
 
     const px = 1 / v.z;
     this.drawExtras(ctx, vis, px, t);
+    if (this.onView) {
+      const key = `${Math.round(vis.x + vis.w / 2)},${Math.round(vis.y + vis.h / 2)},${v.z.toFixed(3)}`;
+      if (key !== this.lastView) {
+        this.lastView = key;
+        this.onView({ cx: vis.x + vis.w / 2, cy: vis.y + vis.h / 2, z: v.z });
+      }
+    }
     for (const o of this.others) {
       ctx.strokeStyle = o.color;
       ctx.lineWidth = 2 * px;
@@ -726,6 +733,17 @@ export class BoardEngine {
     return m;
   }
 
+  /* ---- comments ---- */
+  get showResolved() {
+    return this.vstore.showResolved;
+  }
+  setShowResolved(on: boolean) {
+    this.vstore.showResolved = on;
+    this.vstore.invalidate();
+    this.redraw();
+    this.emitUI();
+  }
+
   /* ---- data fields, reactions, private mode ---- */
   setData(id: string, data: Record<string, string>, show?: boolean) {
     const it = this.base.get(id);
@@ -752,6 +770,42 @@ export class BoardEngine {
     );
     this.redraw();
   }
+  /** Puts a stamp (a big emoji) on the selected item's corner, or the middle of the screen. */
+  stamp(st: string) {
+    if (this.readonly) return;
+    const one = this.selected().find((i) => i.type !== "line");
+    const { max } = this.zRange();
+    const size = 56;
+    let x: number, y: number;
+    if (one) {
+      x = one.x + one.w - size * 0.6;
+      y = one.y - size * 0.4;
+    } else {
+      const r = this.canvas.getBoundingClientRect();
+      x = (r.width / 2 - this.view.x) / this.view.z - size / 2;
+      y = (r.height / 2 - this.view.y) / this.view.z - size / 2;
+    }
+    const id = Math.random().toString(36).slice(2, 12);
+    this.store.set([{ id, type: "text", z: max + 1, x: Math.round(x), y: Math.round(y), w: size * (st.length > 2 ? 1.4 : 1), h: size, text: st, fs: 40, color: "ink", ta: "c", ...(one?.g ? {} : {}) }]);
+    this.redraw();
+  }
+
+  /* ---- follow the presenter ---- */
+  /** Called with my view (centre in board coordinates and zoom) when it changes. */
+  onView?: (v: { cx: number; cy: number; z: number }) => void;
+  private lastView = "";
+  /** Sends my current view again (when I start leading). */
+  announceView() {
+    this.lastView = "";
+    this.redraw();
+  }
+  /** Moves my view to show the same place as someone else's. */
+  followView(v: { cx: number; cy: number; z: number }) {
+    const r = this.canvas.getBoundingClientRect();
+    this.view = { z: v.z, x: r.width / 2 - v.cx * v.z, y: r.height / 2 - v.cy * v.z };
+    this.redraw();
+  }
+
   /** Private mode: while on, everyone's new items are hidden from others; turning it off reveals them. */
   setPrivate(on: boolean) {
     if (on) this.store.setMeta({ priv: { on: true, by: this.meId } });
@@ -1766,7 +1820,10 @@ export class BoardEngine {
       color: color[T] ?? "ink",
     };
     if (T === "shape") it.shape = this.opts.shape;
-    if (T === "comment") it.author = this.me;
+    if (T === "comment") {
+      it.author = this.me;
+      it.at = Date.now();
+    }
     this.store.set([it]);
     this.sel = new Set([it.id]);
     this.setTool("select");

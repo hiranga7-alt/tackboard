@@ -20,11 +20,12 @@ import { BoardMenu, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./Bo
 import { CommandPalette, FindBar, Presenter, type Command } from "./Overlays";
 import { TEMPLATES, fillIcons, takeNew, showOnNew, takePendingPrompt, type Blueprint, type TemplateStore } from "./catalog";
 import { TalktrackRecorder, VideoPlayer, type MediaUploader } from "./Talktrack";
-import { A11yPanel, CatchUpPanel, DetailsModal, EngagePanel, EngageStrip, HistoryPanel, LinkPopover, STATUS, changesSince, rememberSeen, type HistoryBridge } from "./Panels";
+import { A11yPanel, CatchUpPanel, DetailsModal, EngagePanel, EngageStrip, HistoryPanel, LinkPopover, STATUS, changesSince, rememberSeen, type FollowCtl, type HistoryBridge } from "./Panels";
 import { FORMATS } from "./formats";
 
 const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
 import { Icon } from "./icons";
+import { CommentsPanel, type MentionHandler, type Person } from "./Comments";
 import { DataPanel, LayersPanel, MoreMenu, ReactPopover, TextDiagramModal, applyInventory, inventoryCsv } from "./Panels2";
 
 export type MiroReport = { imported: Record<string, number>; approximated: string[]; skipped: Record<string, number> };
@@ -61,12 +62,17 @@ type Props = {
   onBlueprint?: (bp: Blueprint) => void;
   /** Lists other boards for the side panel. */
   boards?: BoardsNav;
+  /** People who can be @mentioned in comments, and what to do when someone is. */
+  people?: Person[];
+  onMention?: MentionHandler;
+  /** Following a presenter's view (live boards). */
+  follow?: FollowCtl;
 };
 export type BoardsNav = { list(): Promise<{ id: string; name: string; starred?: boolean; space?: string | null }[]>; href(id: string): string; home: string };
 
 type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y" | "embed" | "code";
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader, templates, onBlueprint, boards }: Props) {
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader, templates, onBlueprint, boards, people = [], onMention, follow }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
@@ -84,10 +90,22 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [shapesOpen, setShapesOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [pop, setPop] = useState<null | "react" | "more">(null);
-  const [side, setSide] = useState<null | "layers" | "data">(null);
+  const [side, setSide] = useState<null | "layers" | "data" | "comments">(null);
+  const [focusComment, setFocusComment] = useState<string | null>(null);
   const [rev, setRev] = useState(0);
   const csvInput = useRef<HTMLInputElement>(null);
-  useEffect(() => (side && eng ? eng.base.subscribe(() => setRev((r) => r + 1)) : undefined), [side, eng]);
+  // panels and the comment count refresh shortly after the board changes (not on every drag frame)
+  useEffect(() => {
+    if (!eng) return;
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const off = eng.base.subscribe(() => {
+      if (!t) t = setTimeout(() => ((t = null), setRev((r) => r + 1)), 200);
+    });
+    return () => {
+      off();
+      if (t) clearTimeout(t);
+    };
+  }, [eng]);
   const [recording, setRecording] = useState(false);
   const [playing, setPlaying] = useState<Item | null>(null);
   const [presentJump, setPresentJump] = useState<string | null>(null);
@@ -350,6 +368,8 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         { id: "tidy-tb", label: "Tidy up (auto-layout) top to bottom", group: "Arrange", run: () => setToast(eng?.autoLayout("TB") ? "Tidied up. Ctrl+Z undoes it." : "Select connected items (or nothing, for the whole board) first.") },
         { id: "tidy-lr", label: "Tidy up (auto-layout) left to right", group: "Arrange", run: () => setToast(eng?.autoLayout("LR") ? "Tidied up. Ctrl+Z undoes it." : "Select connected items (or nothing, for the whole board) first.") },
         { id: "layers", label: "Layers", group: "View", run: () => setSide("layers") },
+        { id: "comments", label: "Comments", group: "View", run: () => setSide("comments") },
+        { id: "private", label: store.getMeta().priv?.on ? "Reveal private items (end private mode)" : "Start private mode", group: "Engage", run: () => eng?.setPrivate(!store.getMeta().priv?.on) },
         { id: "lock", label: "Lock / unlock selection", group: "Arrange", run: () => eng?.setLock(!ui?.locked) },
         { id: "inv", label: "Export data / inventory (.csv)", group: "Board", run: () => eng && download(new Blob(["\uFEFF" + inventoryCsv(eng.base.list(), eng.layers())], { type: "text/csv" }), `${title || "board"} data.csv`) },
         { id: "aibar", label: `${prefs.aiBar ? "Hide" : "Show"} AI prompt bar`, group: "View", run: () => setPrefs({ ...prefs, aiBar: !prefs.aiBar }) },
@@ -452,6 +472,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
               </svg>
             </button>
           )}
+          {eng && (
+            <button className={"tb" + (side === "comments" ? " on" : "")} aria-pressed={side === "comments"} title="Comments" onClick={() => setSide(side === "comments" ? null : "comments")}>
+              💬 {eng.base.list().filter((i) => i.type === "comment" && !i.resolved).length || ""}
+            </button>
+          )}
           {ai && !readonly && (
             <button className={"tb ai-btn" + (aiOpen ? " on" : "")} onClick={() => setAiOpen(!aiOpen)} aria-pressed={aiOpen} title="AI assistant">
               <Sparkle /> AI
@@ -544,6 +569,32 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
       {eng && !presenting && (
         <div className="top-center">
           <EngageStrip eng={eng} meta={store.getMeta()} readonly={readonly} onOpen={() => setModal("engage")} />
+          {store.getMeta().priv?.on && (
+            <div className="chip-live priv">
+              <b>🔒 Private mode</b> <span className="muted">what you add is hidden from others until revealed</span>
+              {!readonly && (
+                <button className="tb" onClick={() => eng.setPrivate(false)}>
+                  Reveal all
+                </button>
+              )}
+            </div>
+          )}
+          {follow?.leader && !follow.isMe && (
+            <div className="chip-live">
+              <b>{follow.following ? `Following ${follow.leader}` : `${follow.leader} is presenting`}</b>
+              <button className="tb" onClick={() => follow.setFollowing(!follow.following)}>
+                {follow.following ? "Stop following" : "Follow"}
+              </button>
+            </div>
+          )}
+          {follow?.isMe && (
+            <div className="chip-live">
+              <b>Everyone is following you</b>
+              <button className="tb" onClick={follow.stopLead}>
+                Stop
+              </button>
+            </div>
+          )}
           {recording && mediaUploader && (
             <TalktrackRecorder
               eng={eng}
@@ -568,7 +619,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           )}
         </div>
       )}
-      {modal === "engage" && eng && <EngagePanel eng={eng} meta={store.getMeta()} onClose={() => setModal(null)} />}
+      {modal === "engage" && eng && <EngagePanel eng={eng} meta={store.getMeta()} follow={follow} onClose={() => setModal(null)} />}
       {modal === "history" && history && eng && (
         <HistoryPanel
           bridge={history}
@@ -754,6 +805,17 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           <button className="ib sm" aria-pressed={!!ui?.locked} title={ui?.locked ? "Unlock (Ctrl+Shift+L)" : "Lock (Ctrl+Shift+L)"} aria-label={ui?.locked ? "Unlock" : "Lock"} onClick={() => eng?.setLock(!ui?.locked)}>
             {ui?.locked ? "🔒" : "🔓"}
           </button>
+          {ui?.oneId && types.length === 1 && types[0] === "comment" && (
+            <button
+              className="tb"
+              onClick={() => {
+                setFocusComment(ui.oneId);
+                setSide("comments");
+              }}
+            >
+              Reply
+            </button>
+          )}
           {ui?.oneId && (
             <button className="tb" aria-pressed={side === "data"} title="Data fields (IP, model, owner…)" onClick={() => setSide(side === "data" ? null : "data")}>
               Data
@@ -791,6 +853,9 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
             setToast(`Added "${label}". Ctrl+Z removes it.`);
           }}
         />
+      )}
+      {side === "comments" && eng && (
+        <CommentsPanel eng={eng} me={me || "Me"} people={people} onMention={onMention} focusId={focusComment} rev={rev} readonly={readonly} onClose={() => setSide(null)} />
       )}
       {side === "layers" && eng && <LayersPanel eng={eng} rev={rev} onClose={() => setSide(null)} />}
       {side === "data" && eng && ui?.oneId && eng.base.get(ui.oneId) && <DataPanel eng={eng} item={eng.base.get(ui.oneId)!} readonly={readonly} onClose={() => setSide(null)} />}

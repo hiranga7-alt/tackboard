@@ -442,3 +442,25 @@ button.brand { background: none; border: 0; padding: 0; cursor: pointer; color: 
 .m-head { margin: 4px 8px 2px; font-size: 12px; color: var(--mute); }
 textarea.field.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; width: 100%; box-sizing: border-box; min-height: 220px; padding: 10px; resize: vertical; }
 .topbar { z-index: 9; } .ctx { z-index: 8; } .side-panel { z-index: 10; }
+
+/* ---------- comments ---------- */
+.threads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.thread { border: 1px solid var(--line); border-radius: 10px; background: var(--ui); }
+.thread.resolved { opacity: 0.7; }
+.thread.open { border-color: var(--acc); }
+.thread-head { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; text-align: left; padding: 10px 12px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.thread-text { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.thread-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.reply { border-left: 2px solid var(--line); padding-left: 10px; font-size: 14px; }
+.reply p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+mark.mention { background: #e7f0ff; color: #1c4ed8; border-radius: 4px; padding: 0 2px; }
+.mention-box { position: relative; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.mention-box textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 56px; padding: 8px; font: inherit; font-size: 14px; }
+.mention-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); padding: 4px; z-index: 5; display: flex; flex-direction: column; }
+.mention-pop .m-item[aria-selected="true"] { background: var(--hov); }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.thread-body .row { display: flex; align-items: center; gap: 8px; }
+.chip-live.priv { background: #fff4e6; }
+.stamps { display: grid; grid-template-columns: repeat(6, 40px); gap: 4px; }
+.tb.on { background: var(--hov); }
+.chip-live.priv { background: #fff4e6; color: #7c4a03; } .chip-live.priv .muted { color: #9c6a2f; } .chip-live.priv .tb { color: #7c4a03; }

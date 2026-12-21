@@ -119,7 +119,10 @@ export function EngageStrip({ eng, meta, readonly, onOpen }: { eng: BoardEngine;
 }
 
 /** Settings for the timer and voting. */
-export function EngagePanel({ eng, meta, onClose }: { eng: BoardEngine; meta: BoardMeta; onClose: () => void }) {
+export type FollowCtl = { leader: string | null; isMe: boolean; following: boolean; others: number; lead(): void; stopLead(): void; setFollowing(on: boolean): void };
+const STAMPS = ["👍", "⭐", "✅", "❌", "❤️", "+1", "❓", "🎯", "🔥", "💡", "🚩", "🏆"];
+
+export function EngagePanel({ eng, meta, onClose, follow }: { eng: BoardEngine; meta: BoardMeta; onClose: () => void; follow?: FollowCtl }) {
   const [mins, setMins] = useState(5);
   const [per, setPer] = useState(3);
   const t = meta.timer,
@@ -216,6 +219,48 @@ export function EngagePanel({ eng, meta, onClose }: { eng: BoardEngine; meta: Bo
           </div>
         </>
       )}
+
+      <h3>Private mode</h3>
+      <p className="muted small">While it's on, everything people add is hidden from the others (they see a grey &ldquo;Private&rdquo; card) until you reveal it. Good for silent brainstorming and honest retros.</p>
+      <div className="row">
+        {meta.priv?.on ? (
+          <button className="btn pri" onClick={() => eng.setPrivate(false)}>
+            Reveal everything and end private mode
+          </button>
+        ) : (
+          <button className="btn" onClick={() => (eng.setPrivate(true), onClose())}>
+            Start private mode
+          </button>
+        )}
+      </div>
+
+      {follow && (
+        <>
+          <h3>Bring everyone to you</h3>
+          <p className="muted small">Everyone on the board follows your view as you move and zoom, until you stop or they choose to stop following.</p>
+          <div className="row">
+            {follow.isMe ? (
+              <button className="btn pri" onClick={follow.stopLead}>
+                Stop leading
+              </button>
+            ) : (
+              <button className="btn" disabled={!follow.others} onClick={() => (follow.lead(), onClose())}>
+                {follow.others ? "Everyone follow me" : "Nobody else is here right now"}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      <h3>Stamps</h3>
+      <p className="muted small">Click a stamp to put it on the selected item (or the middle of the screen).</p>
+      <div className="stamps">
+        {STAMPS.map((st) => (
+          <button key={st} className="emo" aria-label={`Stamp ${st}`} onClick={() => eng.stamp(st)}>
+            {st}
+          </button>
+        ))}
+      </div>
     </Modal>
   );
 }

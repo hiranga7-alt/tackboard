@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteBoard, duplicateBoard, renameBoard } from "@/app/actions";
 import { createBoardWith, deleteTemplate, listBoards, listTemplates, saveTemplate } from "@/app/home-actions";
 import { blueprintBoards, markNew, touchOpened, type TemplateStore } from "./catalog";
+import type { FollowCtl } from "./Panels";
 import { BoardCanvas } from "./BoardCanvas";
 import type { BoardEngine } from "./engine";
 import { Icon } from "./icons";
@@ -17,7 +18,8 @@ import type { AiBridge } from "./AiPanel";
 import type { HistoryBridge } from "./Panels";
 import type { Item, OtherUser, Pt } from "./types";
 
-type Presence = { cursor: Pt | null; sel: string[]; laser?: Pt[] | null };
+type View = { cx: number; cy: number; z: number };
+type Presence = { cursor: Pt | null; sel: string[]; laser?: Pt[] | null; view?: View | null };
 type UserInfo = { name?: string; color?: string; avatar?: string };
 
 let client: ReturnType<typeof createClient> | null = null;
@@ -107,6 +109,8 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
       });
       engRef.current?.setOthers(list);
       setPeople(list);
+      viewsRef.current = new Map(others.map((o) => [String(o.connectionId), ((o.presence as unknown as Presence)?.view ?? null) as View | null]));
+      followTick();
     });
     const offStatus = room.subscribe("status", setStatus);
     const offErr = room.subscribe("error", (e) => setError(e.message || "Couldn't connect to this board."));
@@ -151,6 +155,10 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
 
   const onEngine = (e: BoardEngine) => {
     engRef.current = e;
+    e.onView = (v) => {
+      const r = roomRef.current;
+      if (r && leadRef.current?.id === myConn()) r.updatePresence({ view: v } as never);
+    };
     e.setOthers(people);
     e.onPresence = (cursor, sel) => {
       const r = roomRef.current;
@@ -158,6 +166,64 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
       r.updatePresence((cursor === undefined ? { sel } : { cursor, sel }) as never);
     };
     e.onLaser = (pts) => roomRef.current?.updatePresence({ laser: pts } as never);
+  };
+
+  // ---- follow the presenter ----
+  const viewsRef = useRef(new Map<string, View | null>());
+  const leadRef = useRef<{ id: string; name: string } | null>(null);
+  const [lead, setLead] = useState<{ id: string; name: string } | null>(null);
+  const [following, setFollowing] = useState(true);
+  const followingRef = useRef(true);
+  followingRef.current = following;
+  const myConn = () => String((roomRef.current as unknown as { getSelf(): { connectionId: number } | null })?.getSelf()?.connectionId ?? "");
+  function followTick() {
+    const l = leadRef.current;
+    if (!l || !followingRef.current || l.id === myConn()) return;
+    const v = viewsRef.current.get(l.id);
+    if (v) engRef.current?.followView(v);
+  }
+  useEffect(() => {
+    if (!store) return;
+    const read = () => {
+      const l = store.getMeta().lead ?? null;
+      // a leader who left the board no longer leads
+      const cur = l && (l.id === myConn() || viewsRef.current.has(l.id)) ? l : null;
+      if (JSON.stringify(cur) !== JSON.stringify(leadRef.current)) {
+        leadRef.current = cur;
+        setLead(cur);
+        setFollowing(true);
+        if (cur?.id === myConn()) {
+          // announce my current view straight away
+          engRef.current?.announceView();
+        } else roomRef.current?.updatePresence({ view: null } as never);
+      }
+    };
+    read();
+    const off = store.subscribe(read);
+    const t = setInterval(read, 3000);
+    return () => {
+      off();
+      clearInterval(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store]);
+  const follow: FollowCtl = {
+    leader: lead?.name ?? null,
+    isMe: !!lead && lead.id === myConn(),
+    following,
+    others: people.length,
+    lead: () => {
+      store?.setMeta({ lead: { id: myConn(), name: me || "Someone" } });
+    },
+    stopLead: () => {
+      store?.setMeta({ lead: null });
+      roomRef.current?.updatePresence({ view: null } as never);
+    },
+    setFollowing: (on) => {
+      setFollowing(on);
+      followingRef.current = on;
+      if (on) followTick();
+    },
   };
 
   const templates = useMemo<TemplateStore>(() => ({ list: () => listTemplates(), save: (n, items) => saveTemplate(n, items), remove: (id) => deleteTemplate(id) }), []);
@@ -230,6 +296,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
         }}
         templates={templates}
         boards={nav}
+        follow={follow}
         onBlueprint={async (bp) => {
           const made = await blueprintBoards(bp);
           let first = "";
