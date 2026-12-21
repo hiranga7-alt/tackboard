@@ -417,3 +417,28 @@ button.brand { background: none; border: 0; padding: 0; cursor: pointer; color: 
 .dash-wrap > .dash { width: 100%; box-sizing: border-box; }
 .create-menu .m-item, .create-sub .m-item { width: 100%; }
 .create-sub .m-item span { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---------- side panels: layers, data, comments ---------- */
+.side-panel { position: fixed; right: 12px; top: 72px; bottom: 12px; width: 320px; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; z-index: 8; }
+.sp-head { display: flex; align-items: center; gap: 8px; }
+.sp-head h2 { margin: 0; font-size: 17px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-panel .row { display: flex; gap: 6px; align-items: center; }
+.layers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.layer { display: flex; align-items: center; gap: 2px; border-radius: 8px; padding: 2px 4px; }
+.layer.on { background: var(--hov); outline: 1.5px solid var(--acc); }
+.layer-name { flex: 1; min-width: 0; text-align: left; padding: 6px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-name .field { height: 28px; }
+.kv { width: 100%; border-collapse: collapse; }
+.kv td { padding: 2px; }
+.kv td:last-child { width: 30px; }
+.kv .field { height: 32px; font-size: 13px; width: 100%; box-sizing: border-box; }
+.cp { position: relative; display: inline-flex; }
+.pop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 30; }
+.react-pop { display: grid; grid-template-columns: repeat(5, 36px); gap: 2px; padding: 6px; }
+.emo { width: 36px; height: 36px; font-size: 20px; border-radius: 8px; background: none; border: 0; cursor: pointer; }
+.emo:hover { background: var(--hov); }
+.more-pop { width: 230px; padding: 6px; display: flex; flex-direction: column; left: auto; right: 0; transform: none; max-height: 70vh; overflow-y: auto; }
+.more-pop .m-item { width: 100%; }
+.m-head { margin: 4px 8px 2px; font-size: 12px; color: var(--mute); }
+textarea.field.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; width: 100%; box-sizing: border-box; min-height: 220px; padding: 10px; resize: vertical; }
+.topbar { z-index: 9; } .ctx { z-index: 8; } .side-panel { z-index: 10; }

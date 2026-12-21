@@ -98,7 +98,24 @@ export interface Item {
   /** table items: cell text by row (row 0 is the header) and relative column widths */
   rows?: string[][];
   cw?: number[];
+  /** locked items can't be moved, resized, edited or deleted until unlocked */
+  lock?: boolean;
+  /** the layer the item is on (see BoardMeta.layers); none = the base layer */
+  layer?: string;
+  /** custom fields (IP address, model, owner…) and whether to show them under the item */
+  data?: Record<string, string>;
+  dshow?: boolean;
+  /** emoji reactions: emoji → names of the people who reacted */
+  reacts?: Record<string, string[]>;
+  /** comment items: when written, replies and whether resolved */
+  at?: number;
+  replies?: Reply[];
+  resolved?: boolean;
+  /** private mode: the id of the person who made it; others don't see it until it's revealed */
+  priv?: string;
 }
+export type Reply = { by: string; at: number; text: string };
+export type Layer = { id: string; name: string; hidden?: boolean; locked?: boolean };
 
 export type Tool =
   | "select"
@@ -180,6 +197,12 @@ export interface BoardMeta {
   timer?: { end?: number; left?: number; dur: number };
   /** dot-voting session: votes per person, and each voter's chosen item ids */
   vote?: { active: boolean; per: number; votes: Record<string, string[]>; results?: boolean };
+  /** layers, in order bottom → top (items without a layer are on the base layer) */
+  layers?: Layer[];
+  /** private mode: new items are hidden from others until revealed */
+  priv?: { on: boolean; by: string };
+  /** follow the presenter: everyone's view follows this person */
+  lead?: { id: string; name: string } | null;
 }
 
 /** The short palette: classic sticky colours plus ink, red and blue. */

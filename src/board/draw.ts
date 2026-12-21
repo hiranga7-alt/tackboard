@@ -1,7 +1,14 @@
+import { routeAround } from "./route";
 import { ITEM_TYPES, SHAPES, type Box, type Cap, type End, type Item, type Para, type Pt, type ShapeKind, type Theme } from "./types";
 import { drawLines, fitSize, fontStack, layout, textToParas } from "./text";
 
-export type Getter = (id: string) => Item | undefined;
+export type Getter = ((id: string) => Item | undefined) & {
+  /** All items, when the caller wants elbow connectors to route around shapes. */
+  all?: () => Item[];
+};
+/** Things a connector should go around (not lines, frames, drawings or free text). */
+const OBSTACLE = new Set(["sticky", "rect", "ellipse", "shape", "image", "icon", "table", "mind", "video", "comment"]);
+const routeCache = new WeakMap<Item[], Map<string, Pt[] | null>>();
 
 /* ================= geometry ================= */
 
@@ -100,6 +107,20 @@ export function lineGeom(l: Pick<Item, "from" | "to" | "route">, get: Getter): L
   if (route === "elbow") {
     const P = a.p,
       Q = b.p;
+    if (get.all) {
+      const all = get.all();
+      let m = routeCache.get(all);
+      if (!m) routeCache.set(all, (m = new Map()));
+      const key = `${P.x},${P.y},${a.d.x},${a.d.y},${Q.x},${Q.y},${b.d.x},${b.d.y}`;
+      let found = m.get(key);
+      if (found === undefined) {
+        const skip = new Set([A?.id, B?.id]);
+        const boxes = all.filter((i) => OBSTACLE.has(i.type) && !skip.has(i.id)).map((i) => (i.rot ? bbox(i, get) : { x: i.x, y: i.y, w: i.w, h: i.h }));
+        found = routeAround(P, a.d, Q, b.d, boxes);
+        m.set(key, found);
+      }
+      if (found) return { pts: found };
+    }
     let pts: Pt[];
     if (a.d.x && b.d.x) {
       const mx = (P.x + Q.x) / 2;
@@ -1032,7 +1053,13 @@ export function sanitize(list: unknown): Item[] {
   const num = (v: unknown, d = 0) => (typeof v === "number" && isFinite(v) ? v : Number(v) || d);
   const end = (e: unknown): End => {
     const o = (e ?? {}) as Record<string, unknown>;
-    return typeof o.id === "string" ? { id: o.id } : { x: num(o.x), y: num(o.y) };
+    if (typeof o.id === "string") {
+      // keep exact attachment points (0–1 across the shape), e.g. from Miro
+      const at: End = { id: o.id };
+      if (typeof o.px === "number" && typeof o.py === "number") Object.assign(at, { px: Math.max(0, Math.min(1, o.px)), py: Math.max(0, Math.min(1, o.py)) });
+      return at;
+    }
+    return { x: num(o.x), y: num(o.y) };
   };
   return list
     .filter((i): i is Record<string, unknown> => !!i && typeof i === "object" && ITEM_TYPES.includes((i as Item).type))
@@ -1065,6 +1092,20 @@ export function sanitize(list: unknown): Item[] {
       if (Array.isArray(i.rich)) o.rich = cleanRich(i.rich);
       if (i.dash === true) o.dash = true;
       if (typeof i.op === "number") o.op = Math.max(0.05, Math.min(1, i.op));
+      if (i.lock === true) o.lock = true;
+      if (typeof i.layer === "string" && i.layer) o.layer = i.layer.slice(0, 40);
+      if (i.data && typeof i.data === "object" && !Array.isArray(i.data)) {
+        const d: Record<string, string> = {};
+        for (const [k, v] of Object.entries(i.data as Record<string, unknown>).slice(0, 50)) if (k.trim()) d[k.trim().slice(0, 60)] = String(v ?? "").slice(0, 500);
+        if (Object.keys(d).length) o.data = d;
+      }
+      if (i.dshow === true) o.dshow = true;
+      if (i.reacts && typeof i.reacts === "object") {
+        const r: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(i.reacts as Record<string, unknown>).slice(0, 20)) if (Array.isArray(v) && v.length) r[k.slice(0, 16)] = v.slice(0, 200).map((x) => String(x).slice(0, 80));
+        if (Object.keys(r).length) o.reacts = r;
+      }
+      if (typeof i.priv === "string") o.priv = i.priv.slice(0, 80);
       if (type === "line") {
         o.from = end(i.from);
         o.to = end(i.to);
@@ -1087,7 +1128,12 @@ export function sanitize(list: unknown): Item[] {
         if (typeof i.media === "string" && /^(https:|\/images\/[\w.-]+$)/.test(i.media)) o.media = i.media;
         if (typeof i.dur === "number") o.dur = Math.max(0, i.dur);
       }
-      if (type === "comment" && typeof i.author === "string") o.author = i.author.slice(0, 80);
+      if (type === "comment") {
+        if (typeof i.author === "string") o.author = i.author.slice(0, 80);
+        if (typeof i.at === "number") o.at = i.at;
+        if (i.resolved === true) o.resolved = true;
+        if (Array.isArray(i.replies)) o.replies = i.replies.slice(0, 300).map((r: { by?: unknown; at?: unknown; text?: unknown }) => ({ by: String(r?.by ?? "").slice(0, 80), at: num(r?.at), text: String(r?.text ?? "").slice(0, 5000) }));
+      }
       if (type === "icon") {
         o.d = typeof i.d === "string" ? i.d.slice(0, 8000) : "";
         if (typeof i.icon === "string") o.icon = i.icon.slice(0, 60);

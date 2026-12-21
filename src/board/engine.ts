@@ -1,5 +1,6 @@
-import { bbox, cellBox, tableCell, midpoint, rotPt, center, drawCommentCard, drawItem, drawLine, hitTest, inside, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
-import type { Store } from "./store";
+import { bbox, cellBox, tableCell, midpoint, rotPt, center, drawCommentCard, drawItem, drawLine, hitTest, inside, type Getter, intersects, lineGeom, onImageLoad, shapePath, textBox, textOn, union, fillOf } from "./draw";
+import { ViewStore, type Store } from "./store";
+import { layered, type Dir } from "./layout";
 import type { BoardMeta, Box, Item, OtherUser, Pt, Theme, Tool, ToolOpts } from "./types";
 import { LIGHT_THEME } from "./types";
 import { colorName } from "./a11y";
@@ -29,6 +30,11 @@ export interface UIState {
   /** Screen rectangle of the selection, for placing the context toolbar. */
   selRect: Box | null;
   busy: boolean;
+  /** all selected items are locked / some are */
+  locked: boolean;
+  /** the single selected item's id (for the data and comments panels) */
+  oneId: string | null;
+  layer: string | null;
 }
 
 type Orig = { it: Item };
@@ -77,7 +83,29 @@ export class BoardEngine {
   /** Per-person preferences (saved by the UI). */
   prefs = { wheel: "auto" as "auto" | "zoom" | "pan", snap: true, gridSnap: false, singleKeys: true, precise: false, colorNames: false };
   /** Stable id of this person, for votes. */
-  meId = "me";
+  private _me = "me";
+  get meId() {
+    return this._me;
+  }
+  set meId(v: string) {
+    this._me = v;
+    this.vstore.invalidate();
+    this.redraw();
+  }
+  /** New items go on this layer (undefined = base layer). */
+  private _layer: string | undefined;
+  get activeLayer() {
+    return this._layer;
+  }
+  set activeLayer(v: string | undefined) {
+    this._layer = v;
+    this.vstore.invalidate();
+    this.emitUI();
+  }
+  /** What this person sees: hidden layers and others' private items left out. */
+  vstore: ViewStore;
+  /** The whole board, including hidden items. */
+  base: Store;
   /** While presenting, a click on a linked item follows the link. */
   linkMode = false;
   /** Called to play a video item. */
@@ -100,6 +128,7 @@ export class BoardEngine {
   private ctx: CanvasRenderingContext2D;
   private theme: Theme = LIGHT_THEME;
   private act: Act | null = null;
+  store: Store;
   private raf = 0;
   private ptrs = new Map<number, Pt>();
   private clip: Item[] | null = null;
@@ -108,15 +137,18 @@ export class BoardEngine {
   private lastUI = "";
   private lastSelKey = "";
   private cleanups: (() => void)[] = [];
-  private get = (id: string) => this.store.get(id);
+  private get: Getter = Object.assign((id: string) => this.store.get(id), { all: () => this.store.list() });
 
   constructor(
     private wrap: HTMLElement,
     private canvas: HTMLCanvasElement,
     private ed: HTMLTextAreaElement,
-    public store: Store,
+    store: Store,
     public readonly: boolean,
   ) {
+    this.base = store;
+    this.vstore = new ViewStore(store, () => this._me, () => this._layer);
+    this.store = this.vstore;
     this.ctx = canvas.getContext("2d")!;
   }
 
@@ -255,6 +287,7 @@ export class BoardEngine {
     }
 
     const px = 1 / v.z;
+    this.drawExtras(ctx, vis, px, t);
     for (const o of this.others) {
       ctx.strokeStyle = o.color;
       ctx.lineWidth = 2 * px;
@@ -497,6 +530,9 @@ export class BoardEngine {
       editing: !!this.editing,
       selRect: u ? { x: u.x * v.z + v.x, y: u.y * v.z + v.y, w: u.w * v.z, h: u.h * v.z } : null,
       busy: !!this.act && this.act.k !== "marq",
+      locked: list.length > 0 && list.every((i) => this.isLocked(i)),
+      oneId: list.length === 1 ? list[0].id : null,
+      layer: this._layer ?? null,
     };
     const key = JSON.stringify(state);
     if (key !== this.lastUI) {
@@ -541,6 +577,262 @@ export class BoardEngine {
     return { x: (this.canvas.clientWidth / 2 - this.view.x) / this.view.z, y: (this.canvas.clientHeight / 2 - this.view.y) / this.view.z };
   }
   /** Selected items plus everything inside selected frames. */
+  /** Data labels, reactions, lock badges and private-mode placeholders. */
+  private drawExtras(ctx: CanvasRenderingContext2D, vis: Box, px: number, t: Theme) {
+    for (const it of this.vstore.privateItems) {
+      if (!intersects(it, vis)) continue;
+      ctx.save();
+      ctx.fillStyle = "rgba(134,142,150,0.18)";
+      ctx.strokeStyle = "rgba(134,142,150,0.5)";
+      ctx.setLineDash([6 * px, 4 * px]);
+      ctx.lineWidth = 1.5 * px;
+      ctx.beginPath();
+      ctx.roundRect(it.x, it.y, it.w, it.h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = t.mute;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `500 ${Math.min(16, it.h / 4)}px ${t.font}`;
+      ctx.fillText("🔒 Private", it.x + it.w / 2, it.y + it.h / 2);
+      ctx.restore();
+    }
+    for (const it of this.store.list()) {
+      const hasData = it.dshow && it.data && Object.keys(it.data).length;
+      const reacts = it.reacts && Object.entries(it.reacts).filter(([, w]) => w.length);
+      const lockShown = this.sel.has(it.id) && this.isLocked(it);
+      if (!hasData && !reacts?.length && !lockShown) continue;
+      if (!intersects(bbox(it, this.get), { x: vis.x, y: vis.y - 200, w: vis.w, h: vis.h + 400 })) continue;
+      const b = it.type === "line" ? bbox(it, this.get) : { x: it.x, y: it.y, w: it.w, h: it.h };
+      let y = b.y + b.h + 6;
+      // icons carry their label under them; start data below it
+      if (it.type === "icon" && it.text) y += (it.fs || 14) * 1.5;
+      if (hasData) {
+        const lines = Object.entries(it.data!).map(([k, val]) => `${k}: ${val}`);
+        const fs = 12;
+        ctx.save();
+        ctx.font = `${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 12;
+        const h = lines.length * (fs + 4) + 8;
+        const x = b.x + b.w / 2 - w / 2;
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.strokeStyle = "rgba(0,0,0,0.12)";
+        ctx.lineWidth = px;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#343a40";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        lines.forEach((l, i) => ctx.fillText(l, x + 6, y + 5 + i * (fs + 4)));
+        ctx.restore();
+        y += h + 4;
+      }
+      if (reacts?.length) {
+        ctx.save();
+        const fs = 13;
+        ctx.font = `${fs}px ${t.font}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        let x = b.x;
+        const ry = it.type === "line" ? y : b.y + b.h - 12;
+        for (const [emo, who] of reacts) {
+          const label = `${emo} ${who.length}`;
+          const w = ctx.measureText(label).width + 12;
+          ctx.fillStyle = who.includes(this.meId) ? "#e7f0ff" : "#ffffff";
+          ctx.strokeStyle = who.includes(this.meId) ? t.acc : "rgba(0,0,0,0.15)";
+          ctx.lineWidth = px;
+          ctx.beginPath();
+          ctx.roundRect(x, ry, w, 22, 11);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#1d1d1f";
+          ctx.fillText(label, x + 6, ry + 11);
+          x += w + 4;
+        }
+        ctx.restore();
+      }
+      if (lockShown) {
+        const x = b.x - 4 * px,
+          yy = b.y - 26 * px;
+        ctx.save();
+        ctx.fillStyle = "#1d1d1f";
+        ctx.beginPath();
+        ctx.roundRect(x, yy, 20 * px, 20 * px, 5 * px);
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.fillStyle = "#fff";
+        ctx.lineWidth = 1.6 * px;
+        ctx.beginPath();
+        ctx.arc(x + 10 * px, yy + 8 * px, 3.5 * px, Math.PI, 0);
+        ctx.stroke();
+        ctx.fillRect(x + 5 * px, yy + 8.5 * px, 10 * px, 7 * px);
+        ctx.restore();
+      }
+    }
+  }
+  /** Locked items (or items on a locked layer) can't be moved, resized, edited or deleted. */
+  isLocked(it: Item) {
+    return !!it.lock || (!!it.layer && this.vstore.lockedLayers.has(it.layer));
+  }
+  /* ---- layers ---- */
+  layers() {
+    return this.store.getMeta().layers ?? [];
+  }
+  addLayer(name: string) {
+    const id = Math.random().toString(36).slice(2, 10);
+    this.store.setMeta({ layers: [...this.layers(), { id, name: name.trim().slice(0, 40) || "Layer" }] });
+    this.activeLayer = id;
+    return id;
+  }
+  updateLayer(id: string, patch: Partial<{ name: string; hidden: boolean; locked: boolean }>) {
+    this.store.setMeta({ layers: this.layers().map((l) => (l.id === id ? { ...l, ...patch, hidden: patch.hidden ?? l.hidden ?? undefined, locked: patch.locked ?? l.locked ?? undefined } : l)) });
+    this.vstore.invalidate();
+    if (patch.hidden) for (const it of this.base.list()) if (it.layer === id) this.sel.delete(it.id);
+    this.redraw();
+  }
+  /** Removes a layer; its items move to the base layer. */
+  deleteLayer(id: string) {
+    const moved = this.base.list().filter((i) => i.layer === id).map((i) => ({ ...i, layer: undefined }));
+    this.base.pause();
+    this.base.set(moved);
+    this.store.setMeta({ layers: this.layers().filter((l) => l.id !== id) });
+    this.base.resume();
+    if (this._layer === id) this.activeLayer = undefined;
+    this.vstore.invalidate();
+    this.redraw();
+  }
+  moveLayer(id: string, by: number) {
+    const ls = [...this.layers()];
+    const i = ls.findIndex((l) => l.id === id),
+      j = i + by;
+    if (i < 0 || j < 0 || j >= ls.length) return;
+    [ls[i], ls[j]] = [ls[j], ls[i]];
+    this.store.setMeta({ layers: ls });
+  }
+  /** Puts the selection on a layer (undefined = base). */
+  toLayer(id: string | undefined) {
+    if (this.readonly) return;
+    this.store.set(this.selected().map((i) => ({ ...i, layer: id })));
+    if (id && this.layers().find((l) => l.id === id)?.hidden) this.sel.clear();
+    this.vstore.invalidate();
+    this.redraw();
+  }
+  /** How many items each layer holds (key "" = base). */
+  layerCounts() {
+    const m = new Map<string, number>();
+    for (const i of this.base.list()) m.set(i.layer ?? "", (m.get(i.layer ?? "") ?? 0) + 1);
+    return m;
+  }
+
+  /* ---- data fields, reactions, private mode ---- */
+  setData(id: string, data: Record<string, string>, show?: boolean) {
+    const it = this.base.get(id);
+    if (!it || this.readonly) return;
+    const clean = Object.fromEntries(Object.entries(data).filter(([k]) => k.trim()));
+    this.store.set([{ ...it, data: Object.keys(clean).length ? clean : undefined, dshow: (show ?? it.dshow) || undefined }]);
+    this.redraw();
+  }
+  /** Toggles my reaction on the selected items. */
+  react(emoji: string) {
+    const list = this.selected();
+    if (!list.length) return;
+    const on = !list.every((i) => i.reacts?.[emoji]?.includes(this.meId));
+    this.store.set(
+      list.map((i) => {
+        const r = { ...(i.reacts ?? {}) };
+        const who = new Set(r[emoji] ?? []);
+        if (on) who.add(this.meId);
+        else who.delete(this.meId);
+        if (who.size) r[emoji] = [...who];
+        else delete r[emoji];
+        return { ...i, reacts: Object.keys(r).length ? r : undefined };
+      }),
+    );
+    this.redraw();
+  }
+  /** Private mode: while on, everyone's new items are hidden from others; turning it off reveals them. */
+  setPrivate(on: boolean) {
+    if (on) this.store.setMeta({ priv: { on: true, by: this.meId } });
+    else {
+      const hidden = this.base.list().filter((i) => i.priv);
+      this.base.pause();
+      this.base.set(hidden.map((i) => ({ ...i, priv: undefined })));
+      this.store.setMeta({ priv: undefined });
+      this.base.resume();
+    }
+    this.vstore.invalidate();
+    this.redraw();
+  }
+
+  /** Tidies connected items into a layered layout (the selection, or the whole board). Frames move with their contents. */
+  autoLayout(dir: Dir) {
+    if (this.readonly) return 0;
+    const pool = (this.sel.size ? this.selected() : this.store.list()).filter((i) => i.type !== "line" && i.type !== "path" && i.type !== "comment" && !this.isLocked(i));
+    const frames = pool.filter((i) => i.type === "frame");
+    const box = (i: Item) => bbox(i, this.get);
+    // innermost frame (in the pool) that holds each item
+    const parentOf = new Map<string, Item>();
+    for (const it of pool) {
+      if (it.type === "frame" && !frames.length) continue;
+      let best: Item | undefined;
+      for (const f of frames) if (f !== it && inside(box(it), { x: f.x, y: f.y, w: f.w, h: f.h }) && (!best || f.w * f.h < best.w * best.h)) best = f;
+      if (best) parentOf.set(it.id, best);
+    }
+    const top = (it: Item): Item => {
+      let cur = it;
+      for (let p = parentOf.get(cur.id); p; p = parentOf.get(cur.id)) cur = p;
+      return cur;
+    };
+    const nodes = pool.filter((i) => !parentOf.has(i.id));
+    if (nodes.length < 2) return 0;
+    const byId = new Map(this.store.list().map((i) => [i.id, i]));
+    const poolIds = new Set(pool.map((i) => i.id));
+    // connectors between items count as links between their top-level frames
+    const links: Item[] = [];
+    const seen = new Set<string>();
+    for (const l of this.store.list()) {
+      if (l.type !== "line" || !l.from || !l.to || !("id" in l.from) || !("id" in l.to)) continue;
+      const a = byId.get(l.from.id),
+        b = byId.get(l.to.id);
+      if (!a || !b || !poolIds.has(a.id) || !poolIds.has(b.id)) continue;
+      const ta = top(a),
+        tb = top(b);
+      if (ta.id === tb.id || seen.has(ta.id + ">" + tb.id)) continue;
+      seen.add(ta.id + ">" + tb.id);
+      links.push({ ...l, from: { id: ta.id }, to: { id: tb.id } });
+    }
+    const moved = layered(nodes, links, dir);
+    const out: Item[] = [...moved];
+    // move each frame's contents along with it
+    for (const m of moved) {
+      if (m.type !== "frame") continue;
+      const o = byId.get(m.id)!;
+      const dx = m.x - o.x,
+        dy = m.y - o.y;
+      if (!dx && !dy) continue;
+      for (const it of this.store.list()) {
+        if (it.id === m.id || it.type === "line") continue;
+        if (inside(box(it), { x: o.x, y: o.y, w: o.w, h: o.h })) out.push(this.shifted(it, dx, dy));
+      }
+    }
+    const direct = this.store.list().filter((l) => l.type === "line" && l.from && l.to && "id" in l.from && "id" in l.to && nodes.some((n) => n.id === (l.from as { id: string }).id) && nodes.some((n) => n.id === (l.to as { id: string }).id));
+    this.store.pause();
+    this.store.set(out);
+    // connectors look best as elbows after a tidy
+    this.store.set(direct.filter((l) => !l.route || l.route === "straight").map((l) => ({ ...l, route: "elbow" as const })));
+    this.store.resume();
+    this.redraw();
+    return moved.length;
+  }
+
+  /** Locks or unlocks the selection. */
+  setLock(on: boolean) {
+    if (this.readonly) return;
+    this.store.set(this.selected().map((i) => ({ ...i, lock: on || undefined })));
+    this.redraw();
+  }
   private moveSet(): Orig[] {
     const ids = new Set(this.sel);
     for (const id of this.sel) {
@@ -550,7 +842,10 @@ export class BoardEngine {
         for (const it of this.store.list()) if (it !== f && inside(bbox(it, this.get), fb)) ids.add(it.id);
       }
     }
-    return [...ids].map((id) => this.get(id)).filter((it): it is Item => !!it).map((it) => ({ it }));
+    return [...ids]
+      .map((id) => this.get(id))
+      .filter((it): it is Item => !!it && !this.isLocked(it))
+      .map((it) => ({ it }));
   }
   private shifted(it: Item, dx: number, dy: number): Item {
     if (it.type === "line") {
@@ -839,7 +1134,7 @@ export class BoardEngine {
     this.updateSelected((i) => (i.text !== undefined && i.type !== "line" ? { ta } : null));
   }
   rotate(by: number) {
-    this.updateSelected((i) => (i.type === "line" ? null : { rot: ((((i.rot ?? 0) + by) % 360) + 360) % 360 || undefined }));
+    this.updateSelected((i) => (i.type === "line" || this.isLocked(i) ? null : { rot: ((((i.rot ?? 0) + by) % 360) + 360) % 360 || undefined }));
   }
   /** Toggles my vote on an item in the running voting session. */
   castVote(id: string) {
@@ -886,7 +1181,10 @@ export class BoardEngine {
   }
   del() {
     if (this.readonly || !this.sel.size) return;
-    const gone = new Set(this.sel);
+    const gone = new Set([...this.sel].filter((id) => {
+      const it = this.get(id);
+      return it && !this.isLocked(it);
+    }));
     for (const l of this.store.list())
       if (l.type === "line" && ((l.from && "id" in l.from && gone.has(l.from.id)) || (l.to && "id" in l.to && gone.has(l.to.id)))) gone.add(l.id);
     this.store.remove([...gone]);
@@ -1180,7 +1478,7 @@ export class BoardEngine {
 
     if (this.tool === "select") {
       const one = this.single();
-      if (one && one.type !== "line" && one.type !== "comment" && !one.rot && !this.readonly) {
+      if (one && one.type !== "line" && one.type !== "comment" && !one.rot && !this.readonly && !this.isLocked(one)) {
         const tol = 9 / this.view.z;
         const c = this.corners(one).find(([, x, y]) => Math.abs(p.x - x) < tol && Math.abs(p.y - y) < tol);
         if (c) {
@@ -1203,7 +1501,8 @@ export class BoardEngine {
           const on = this.sel.has(hit.id);
           for (const m of members) on ? this.sel.delete(m) : this.sel.add(m);
         } else if (!this.sel.has(hit.id)) this.sel = new Set(members);
-        if (!this.readonly) this.act = { k: "move", p, o: this.moveSet(), started: false };
+        // dragging from a locked item draws a selection box instead of moving it
+        if (!this.readonly) this.act = this.isLocked(hit) ? { k: "marq", p, q: p, base: new Set() } : { k: "move", p, o: this.moveSet(), started: false };
         return this.redraw();
       }
       if (!e.shiftKey) this.sel.clear();
@@ -1345,7 +1644,9 @@ export class BoardEngine {
         a.q = p;
         const r = rectOf(a.p, p);
         this.sel = new Set(a.base);
+        if (Math.abs(p.x - a.p.x) + Math.abs(p.y - a.p.y) < 4 / this.view.z) return;
         for (const it of this.store.list()) {
+          if (this.isLocked(it)) continue;
           const b = bbox(it, this.get);
           if (it.type === "frame" ? inside(b, r) : intersects(b, r)) this.sel.add(it.id);
         }
@@ -1480,6 +1781,7 @@ export class BoardEngine {
       if (c) return this.editCell(hit, c[0], c[1]);
     }
     if (hit?.type === "video") return this.onPlay?.(hit);
+    if (hit && this.isLocked(hit)) return;
     if (hit) return this.edit(hit);
     if (this.tool === "select" && !this.readonly) {
       const { max, min } = this.zRange();
@@ -1521,6 +1823,7 @@ export class BoardEngine {
     if (m && k === "y") return e.preventDefault(), this.redo();
     if (m && k === "d") return e.preventDefault(), this.duplicate();
     if (m && k === "g") return e.preventDefault(), e.shiftKey ? this.ungroup() : this.group();
+    if (m && e.shiftKey && k === "l") return e.preventDefault(), this.setLock(!this.selected().every((i) => this.isLocked(i)));
     if (m && k === "c") return this.copy();
     if (m && k === "v") return this.paste();
     if (m && k === "a") {

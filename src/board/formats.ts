@@ -31,7 +31,7 @@ function kanban(cols: [string, string][], cards: [number, string, string?][]): I
 const tpl = (tid: string) => () => TEMPLATES.find((t) => t.id === tid)!.build();
 
 export type Format = { id: string; name: string; build: () => Item[] };
-export type FormatGroup = { id: string; name: string; icon: string; items?: Format[]; build?: () => Item[]; action?: "present" | "ai" | "mind" | "engage" | "talktrack" | "embed" };
+export type FormatGroup = { id: string; name: string; icon: string; items?: Format[]; build?: () => Item[]; action?: "present" | "ai" | "mind" | "engage" | "talktrack" | "embed" | "code" };
 
 export const FORMATS: FormatGroup[] = [
   {
@@ -231,6 +231,7 @@ export const FORMATS: FormatGroup[] = [
   },
   { id: "diagram", name: "Diagram with AI", icon: "sparkle", action: "ai" },
   { id: "mindmap", name: "Mind map", icon: "mind", action: "mind" },
+  { id: "code", name: "Diagram from code (Mermaid, PlantUML)", icon: "route-elbow", action: "code" },
   { id: "engage", name: "Engage activities", icon: "clock", action: "engage" },
   { id: "talktrack", name: "Talktrack", icon: "talktrack", action: "talktrack" },
   { id: "embed", name: "Embed a link or video", icon: "embed", action: "embed" },

@@ -177,3 +177,105 @@ export class LiveStore implements Store {
     };
   }
 }
+
+/**
+ * What one person sees of a board: leaves out hidden layers and other people's private items
+ * (and connectors attached to them), and stamps new items with the active layer and private mode.
+ */
+export class ViewStore implements Store {
+  private src: Item[] | null = null;
+  private dirty = true;
+  private cache: Item[] = [];
+  private ids = new Set<string>();
+  /** layers that are locked, for the engine's lock checks */
+  lockedLayers = new Set<string>();
+  /** items hidden by private mode (others' work), drawn as placeholders */
+  privateItems: Item[] = [];
+  private off: () => void;
+  constructor(
+    public base: Store,
+    private me: () => string,
+    private active: () => string | undefined,
+  ) {
+    this.off = base.subscribe(() => (this.dirty = true));
+  }
+  /** Call when "me" or the active layer changes. */
+  invalidate() {
+    this.dirty = true;
+  }
+  dispose() {
+    this.off();
+  }
+  list() {
+    const src = this.base.list();
+    if (!this.dirty && src === this.src) return this.cache;
+    const meta = this.base.getMeta();
+    const hiddenLayers = new Set((meta.layers ?? []).filter((l) => l.hidden).map((l) => l.id));
+    this.lockedLayers = new Set((meta.layers ?? []).filter((l) => l.locked).map((l) => l.id));
+    const me = this.me();
+    const privOn = !!meta.priv?.on;
+    const hide = (it: Item) => (it.layer && hiddenLayers.has(it.layer)) || (privOn && it.priv && it.priv !== me);
+    if (!hiddenLayers.size && !src.some((i) => i.priv && privOn && i.priv !== me)) {
+      this.cache = src;
+      this.ids = new Set(src.map((i) => i.id));
+      this.privateItems = [];
+    } else {
+      const gone = new Set(src.filter(hide).map((i) => i.id));
+      const endGone = (e: Item["from"]) => !!e && "id" in e && gone.has(e.id);
+      this.cache = src.filter((i) => !gone.has(i.id) && !(i.type === "line" && (endGone(i.from) || endGone(i.to))));
+      this.ids = new Set(this.cache.map((i) => i.id));
+      this.privateItems = privOn ? src.filter((i) => i.priv && i.priv !== me && i.type !== "line" && !(i.layer && hiddenLayers.has(i.layer))) : [];
+    }
+    this.src = src;
+    this.dirty = false;
+    return this.cache;
+  }
+  get(id: string) {
+    this.list();
+    return this.ids.has(id) ? this.base.get(id) : undefined;
+  }
+  set(items: Item[]) {
+    const meta = this.base.getMeta();
+    const layer = this.active();
+    const priv = meta.priv?.on ? this.me() : undefined;
+    this.base.set(
+      items.map((i) => {
+        if (this.base.get(i.id)) return i;
+        let n = i;
+        if (layer && !i.layer) n = { ...n, layer };
+        if (priv && !i.priv) n = { ...n, priv };
+        return n;
+      }),
+    );
+  }
+  remove(ids: string[]) {
+    this.base.remove(ids);
+  }
+  pause() {
+    this.base.pause();
+  }
+  resume() {
+    this.base.resume();
+  }
+  undo() {
+    this.base.undo();
+  }
+  redo() {
+    this.base.redo();
+  }
+  canUndo() {
+    return this.base.canUndo();
+  }
+  canRedo() {
+    return this.base.canRedo();
+  }
+  subscribe(cb: () => void) {
+    return this.base.subscribe(cb);
+  }
+  getMeta() {
+    return this.base.getMeta();
+  }
+  setMeta(patch: Partial<BoardMeta>) {
+    this.base.setMeta(patch);
+  }
+}

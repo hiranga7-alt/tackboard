@@ -42,7 +42,7 @@ type ToolbarProps = {
   onPresent: () => void;
   onInserted?: (name: string) => void;
   onTalktrack?: () => void;
-  onAction?: (a: "engage" | "talktrack" | "embed") => void;
+  onAction?: (a: "engage" | "talktrack" | "embed" | "code") => void;
 };
 
 export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, onPresent, onInserted, onTalktrack, onAction }: ToolbarProps) {
@@ -205,7 +205,7 @@ export function Toolbar({ eng, ui, onUpload, onTemplates, onShapesPanel, onAi, o
                       setFly(null);
                       if (g.action === "ai") return onAi?.();
                       if (g.action === "mind") return eng?.setTool("mind");
-                      if (g.action === "engage" || g.action === "talktrack" || g.action === "embed") return onAction?.(g.action);
+                      if (g.action === "engage" || g.action === "talktrack" || g.action === "embed" || g.action === "code") return onAction?.(g.action);
                       if (g.build) {
                         fillIcons(g.build()).then((items) => eng?.insertCentered(items));
                         onInserted?.(g.name);

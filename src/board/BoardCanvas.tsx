@@ -25,6 +25,7 @@ import { FORMATS } from "./formats";
 
 const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
 import { Icon } from "./icons";
+import { DataPanel, LayersPanel, MoreMenu, ReactPopover, TextDiagramModal, applyInventory, inventoryCsv } from "./Panels2";
 
 export type MiroReport = { imported: Record<string, number>; approximated: string[]; skipped: Record<string, number> };
 export type MiroImporter = (board: string, token: string, raw?: boolean) => Promise<{ name: string; items: Item[]; skipped: number; report?: MiroReport; raw?: unknown }>;
@@ -63,7 +64,7 @@ type Props = {
 };
 export type BoardsNav = { list(): Promise<{ id: string; name: string; starred?: boolean; space?: string | null }[]>; href(id: string): string; home: string };
 
-type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y" | "embed";
+type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y" | "embed" | "code";
 
 export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader, templates, onBlueprint, boards }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -82,6 +83,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [report, setReport] = useState<{ name: string; count: number; report?: MiroReport; raw?: unknown } | null>(null);
   const [shapesOpen, setShapesOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [pop, setPop] = useState<null | "react" | "more">(null);
+  const [side, setSide] = useState<null | "layers" | "data">(null);
+  const [rev, setRev] = useState(0);
+  const csvInput = useRef<HTMLInputElement>(null);
+  useEffect(() => (side && eng ? eng.base.subscribe(() => setRev((r) => r + 1)) : undefined), [side, eng]);
   const [recording, setRecording] = useState(false);
   const [playing, setPlaying] = useState<Item | null>(null);
   const [presentJump, setPresentJump] = useState<string | null>(null);
@@ -303,11 +309,12 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const doExport = async (f: "png" | "jpg" | "pdf" | "json", selection: boolean) => {
     if (!eng) return;
     setMenu(false);
-    const items = selection ? eng.selected() : store.list();
+    const view = eng.store;
+    const items = selection ? eng.selected() : view.list();
     if (!items.length) return setToast("Nothing to export yet.");
     setBusy("Exporting…");
     try {
-      await exportBoard(f, items, (id) => store.get(id), title);
+      await exportBoard(f, items, Object.assign((id: string) => view.get(id), { all: () => view.list() }), title);
     } catch (err) {
       setToast((err as Error).message);
     } finally {
@@ -339,6 +346,12 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         { id: "upload", label: "Upload image", group: "Insert", run: () => imgInput.current?.click() },
         { id: "templates", label: "Browse templates", group: "Insert", run: () => setModal("templates") },
         { id: "embed", label: "Embed a link or video", group: "Insert", run: () => setModal("embed") },
+        { id: "code", label: "Diagram from Mermaid / PlantUML", group: "Insert", run: () => setModal("code") },
+        { id: "tidy-tb", label: "Tidy up (auto-layout) top to bottom", group: "Arrange", run: () => setToast(eng?.autoLayout("TB") ? "Tidied up. Ctrl+Z undoes it." : "Select connected items (or nothing, for the whole board) first.") },
+        { id: "tidy-lr", label: "Tidy up (auto-layout) left to right", group: "Arrange", run: () => setToast(eng?.autoLayout("LR") ? "Tidied up. Ctrl+Z undoes it." : "Select connected items (or nothing, for the whole board) first.") },
+        { id: "layers", label: "Layers", group: "View", run: () => setSide("layers") },
+        { id: "lock", label: "Lock / unlock selection", group: "Arrange", run: () => eng?.setLock(!ui?.locked) },
+        { id: "inv", label: "Export data / inventory (.csv)", group: "Board", run: () => eng && download(new Blob(["\uFEFF" + inventoryCsv(eng.base.list(), eng.layers())], { type: "text/csv" }), `${title || "board"} data.csv`) },
         { id: "aibar", label: `${prefs.aiBar ? "Hide" : "Show"} AI prompt bar`, group: "View", run: () => setPrefs({ ...prefs, aiBar: !prefs.aiBar }) },
         ...(boards ? [{ id: "sidebar", label: `${prefs.sidebar ? "Hide" : "Show"} boards sidebar`, group: "View", run: () => setPrefs({ ...prefs, sidebar: !prefs.sidebar }) }] : []),
         ...(ai ? [{ id: "ai", label: "AI assistant", group: "Create", run: () => setAiOpen(true) }] : []),
@@ -455,6 +468,15 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
                 <button onClick={() => doExport("jpg", false)}>JPG image</button>
                 <button onClick={() => doExport("pdf", false)}>PDF document</button>
                 <button onClick={() => doExport("json", false)}>Board file (.json)</button>
+                <button
+                  onClick={() => {
+                    setMenu(false);
+                    if (!eng) return;
+                    download(new Blob(["\uFEFF" + inventoryCsv(eng.base.list(), eng.layers())], { type: "text/csv" }), `${title || "board"} data.csv`);
+                  }}
+                >
+                  Data / inventory (.csv)
+                </button>
                 {!!ui?.selCount && (
                   <>
                     <p className="menu-h">Export selection</p>
@@ -469,6 +491,8 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
                     <button onClick={() => (setMenu(false), setModal("file"))}>Tackboard file (.json)…</button>
                     <button onClick={() => rtbInput.current?.click()}>Miro backup (.rtb)…</button>
                     {miroImport && <button onClick={() => (setMenu(false), setModal("miro"))}>From a Miro board link…</button>}
+                    <button onClick={() => (setMenu(false), setModal("code"))}>Diagram from Mermaid / PlantUML…</button>
+                    <button onClick={() => (setMenu(false), csvInput.current?.click())}>Update data from CSV…</button>
                   </>
                 )}
               </div>
@@ -493,6 +517,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           onTalktrack={mediaUploader ? () => setRecording(true) : undefined}
           onAction={(a) => {
             if (a === "engage") setModal("engage");
+            else if (a === "code") setModal("code");
             else if (a === "embed") setModal("embed");
             else if (mediaUploader) setRecording(true);
             else setToast("Talktrack needs file storage, which isn't set up for this board.");
@@ -720,18 +745,29 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
               Ungroup
             </button>
           )}
-          <button className="tb" onClick={() => eng?.toFront()}>
-            Front
+          <div className="cp">
+            <button className="tb" aria-expanded={pop === "react"} title="React" aria-label="React" onClick={() => setPop(pop === "react" ? null : "react")}>
+              🙂
+            </button>
+            {pop === "react" && eng && <ReactPopover eng={eng} onClose={() => setPop(null)} />}
+          </div>
+          <button className="ib sm" aria-pressed={!!ui?.locked} title={ui?.locked ? "Unlock (Ctrl+Shift+L)" : "Lock (Ctrl+Shift+L)"} aria-label={ui?.locked ? "Unlock" : "Lock"} onClick={() => eng?.setLock(!ui?.locked)}>
+            {ui?.locked ? "🔒" : "🔓"}
           </button>
-          <button className="tb" onClick={() => eng?.toBack()}>
-            Back
-          </button>
-          <button className="tb" onClick={() => eng?.duplicate()}>
-            Duplicate
-          </button>
-          <button className="tb" onClick={() => eng?.del()}>
+          {ui?.oneId && (
+            <button className="tb" aria-pressed={side === "data"} title="Data fields (IP, model, owner…)" onClick={() => setSide(side === "data" ? null : "data")}>
+              Data
+            </button>
+          )}
+          <button className="tb" disabled={!!ui?.locked} onClick={() => eng?.del()}>
             Delete
           </button>
+          <div className="cp">
+            <button className="tb" aria-expanded={pop === "more"} aria-label="More actions" title="More actions" onClick={() => setPop(pop === "more" ? null : "more")}>
+              ⋯
+            </button>
+            {pop === "more" && eng && ui && <MoreMenu eng={eng} ui={ui} onClose={() => setPop(null)} onData={() => setSide("data")} onLayers={() => setSide("layers")} />}
+          </div>
         </div>
       )}
 
@@ -753,6 +789,36 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
             eng?.insertCentered(items);
             setModal(null);
             setToast(`Added "${label}". Ctrl+Z removes it.`);
+          }}
+        />
+      )}
+      {side === "layers" && eng && <LayersPanel eng={eng} rev={rev} onClose={() => setSide(null)} />}
+      {side === "data" && eng && ui?.oneId && eng.base.get(ui.oneId) && <DataPanel eng={eng} item={eng.base.get(ui.oneId)!} readonly={readonly} onClose={() => setSide(null)} />}
+      <input
+        ref={csvInput}
+        type="file"
+        accept=".csv,text/csv"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f || !eng) return;
+          try {
+            const n = applyInventory(eng, await f.text());
+            setToast(n ? `Updated the data of ${n} item${n === 1 ? "" : "s"}. Ctrl+Z undoes it.` : "No rows matched items on this board (match by Id or Label).");
+          } catch (err) {
+            setToast((err as Error).message);
+          }
+        }}
+      />
+      {modal === "code" && (
+        <TextDiagramModal
+          Modal={Modal}
+          onClose={() => setModal(null)}
+          onInsert={(items, kind) => {
+            eng?.insertCentered(items);
+            setModal(null);
+            setToast(`Added the ${kind}. Ctrl+Z removes it.`);
           }}
         />
       )}
