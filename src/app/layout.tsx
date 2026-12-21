@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/noto-sans-sinhala";
 import "./globals.css";
 import { RegisterSW } from "./RegisterSW";
 import { I18nInit } from "@/i18n/I18nInit";

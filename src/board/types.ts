@@ -163,7 +163,7 @@ export const LIGHT_THEME: Theme = {
   mute: "#6b6b70",
   acc: "#2f5bff",
   ui: "#ffffff",
-  font: '"Hanken Grotesk Variable", system-ui, sans-serif',
+  font: '"Hanken Grotesk Variable", "Noto Sans Sinhala Variable", system-ui, sans-serif',
 };
 
 export interface Box {

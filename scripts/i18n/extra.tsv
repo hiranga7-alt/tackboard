@@ -1,89 +1,89 @@
-en	es	de	ja	zh-CN	zh-TW	id	ms
-just now	ahora mismo	gerade eben	たった今	刚刚	剛剛	baru saja	baru sahaja
-Just now	Ahora mismo	Gerade eben	たった今	刚刚	剛剛	Baru saja	Baru sahaja
-{0} min ago	hace {0} min	vor {0} Min.	{0} 分前	{0} 分钟前	{0} 分鐘前	{0} mnt lalu	{0} min lalu
-{0} h ago	hace {0} h	vor {0} Std.	{0} 時間前	{0} 小时前	{0} 小時前	{0} jam lalu	{0} jam lalu
-{0} d ago	hace {0} d	vor {0} T.	{0} 日前	{0} 天前	{0} 天前	{0} hari lalu	{0} hari lalu
-the whole board	todo el tablero	das ganze Board	ボード全体	整个白板	整個白板	seluruh papan	seluruh papan
-{0} selected item{1}	{0} elementos seleccionados	{0} ausgewählte Elemente	選択した {0} 個の項目	{0} 个所选项目	{0} 個所選項目	{0} item terpilih	{0} item yang dipilih
-Add an Anthropic (Claude) or OpenAI (ChatGPT) API key in settings.	Añade una clave de API de Anthropic (Claude) u OpenAI (ChatGPT) en la configuración.	Füge in den Einstellungen einen API-Schlüssel von Anthropic (Claude) oder OpenAI (ChatGPT) hinzu.	設定で Anthropic（Claude）または OpenAI（ChatGPT）の API キーを追加してください。	请在设置中添加 Anthropic（Claude）或 OpenAI（ChatGPT）API 密钥。	請在設定中新增 Anthropic（Claude）或 OpenAI（ChatGPT）API 金鑰。	Tambahkan kunci API Anthropic (Claude) atau OpenAI (ChatGPT) di pengaturan.	Tambah kunci API Anthropic (Claude) atau OpenAI (ChatGPT) dalam tetapan.
-Something went wrong.	Algo salió mal.	Etwas ist schiefgelaufen.	問題が発生しました。	出了点问题。	發生錯誤。	Terjadi kesalahan.	Sesuatu tidak kena.
-Default	Predeterminado	Standard	デフォルト	默认	預設	Bawaan	Lalai
-White	Blanco	Weiß	白	白色	白色	Putih	Putih
-Warm	Cálido	Warm	ウォーム	暖色	暖色	Hangat	Hangat
-Cool	Frío	Kühl	クール	冷色	冷色	Sejuk	Sejuk
-Mint	Menta	Mint	ミント	薄荷	薄荷	Mint	Pudina
-Slate	Pizarra	Schiefer	スレート	石板	石板	Batu tulis	Batu loh
-Detect mouse or trackpad	Detectar ratón o panel táctil	Maus oder Trackpad erkennen	マウスかトラックパッドかを自動判定	自动识别鼠标或触控板	自動辨識滑鼠或觸控板	Deteksi mouse atau trackpad	Kesan tetikus atau pad jejak
-Wheel zooms	La rueda hace zoom	Mausrad zoomt	ホイールでズーム	滚轮缩放	滾輪縮放	Roda untuk zoom	Roda untuk zum
-Wheel scrolls (trackpad style)	La rueda desplaza (como un panel táctil)	Mausrad verschiebt (wie Trackpad)	ホイールでスクロール（トラックパッド方式）	滚轮平移（触控板方式）	滾輪平移（觸控板方式）	Roda untuk menggulir (gaya trackpad)	Roda untuk menatal (gaya pad jejak)
-Hold Alt while dragging to turn off for one move	Mantén Alt al arrastrar para desactivarlas en ese movimiento	Alt beim Ziehen gedrückt halten, um sie für eine Bewegung auszuschalten	ドラッグ中に Alt を押すと、その移動だけオフになります	拖动时按住 Alt 可在本次移动中关闭	拖曳時按住 Alt 可在本次移動中關閉	Tahan Alt saat menyeret untuk mematikannya sekali	Tahan Alt semasa menyeret untuk mematikannya bagi satu gerakan
-V, N, T, S… pick tools. Turn off if they clash with a screen reader.	V, N, T, S… eligen herramientas. Desactívalo si chocan con un lector de pantalla.	V, N, T, S… wählen Werkzeuge. Ausschalten, wenn sie mit einem Screenreader kollidieren.	V、N、T、S… でツールを選択。スクリーンリーダーと競合する場合はオフにしてください。	V、N、T、S… 用于选择工具。如果与屏幕阅读器冲突，请关闭。	V、N、T、S… 用於選擇工具。若與螢幕閱讀器衝突，請關閉。	V, N, T, S… memilih alat. Matikan jika bentrok dengan pembaca layar.	V, N, T, S… memilih alat. Matikan jika bercanggah dengan pembaca skrin.
-Select shapes only by their actual outline, with a smaller hit area	Selecciona formas solo por su contorno real, con un área de clic menor	Formen nur über ihre tatsächliche Kontur auswählen, mit kleinerem Trefferbereich	図形を実際の輪郭でのみ選択し、クリック範囲を小さくします	仅按形状的实际轮廓选择，点击区域更小	僅依形狀的實際輪廓選取，點擊範圍更小	Pilih bentuk hanya dari garis tepinya, dengan area klik lebih kecil	Pilih bentuk hanya mengikut garis luarnya, dengan kawasan klik lebih kecil
-Show the colour's name on stickies and shapes	Mostrar el nombre del color en notas y formas	Farbnamen auf Haftnotizen und Formen anzeigen	付箋や図形に色の名前を表示	在便利贴和形状上显示颜色名称	在便利貼和形狀上顯示顏色名稱	Tampilkan nama warna pada catatan tempel dan bentuk	Tunjukkan nama warna pada nota lekit dan bentuk
-min	min	Min.	分	分钟	分鐘	mnt	min
-Someone	Alguien	Jemand	誰か	某人	某人	Seseorang	Seseorang
-ink	tinta	Tinte	インク	墨色	墨色	tinta	dakwat
-Select, hand (or hold Space and drag)	Seleccionar, mano (o mantén Espacio y arrastra)	Auswählen, Hand (oder Leertaste halten und ziehen)	選択、手のひら（またはスペースを押しながらドラッグ）	选择、抓手（或按住空格键拖动）	選取、抓手（或按住空白鍵拖曳）	Pilih, tangan (atau tahan Spasi lalu seret)	Pilih, tangan (atau tahan Space dan seret)
-Sticky note, text, shape. Click to place or drag to size	Nota adhesiva, texto, forma. Haz clic para colocar o arrastra para dimensionar	Haftnotiz, Text, Form. Klicken zum Platzieren oder ziehen für die Größe	付箋、テキスト、図形。クリックで配置、ドラッグでサイズ指定	便利贴、文字、形状。点击放置或拖动调整大小	便利貼、文字、形狀。點擊放置或拖曳調整大小	Catatan tempel, teks, bentuk. Klik untuk menaruh atau seret untuk mengatur ukuran	Nota lekit, teks, bentuk. Klik untuk meletak atau seret untuk saiz
-Connection line: drag from one item to another	Línea de conexión: arrastra de un elemento a otro	Verbindungslinie: von einem Element zum anderen ziehen	接続線：項目から項目へドラッグ	连接线：从一个项目拖到另一个项目	連接線：從一個項目拖到另一個項目	Garis penghubung: seret dari satu item ke item lain	Garisan penyambung: seret dari satu item ke item lain
-Comment, frame, mind map	Comentario, marco, mapa mental	Kommentar, Rahmen, Mindmap	コメント、フレーム、マインドマップ	评论、框架、思维导图	評論、框架、心智圖	Komentar, bingkai, peta pikiran	Ulasan, bingkai, peta minda
-Tab adds a child, Enter adds a sibling while typing	Al escribir, Tab añade un hijo y Enter un hermano	Beim Tippen fügt Tab ein Kind hinzu, Enter ein Geschwister	入力中に Tab で子、Enter で兄弟を追加	输入时按 Tab 添加子节点，按 Enter 添加同级节点	輸入時按 Tab 新增子節點，按 Enter 新增同級節點	Saat mengetik, Tab menambah anak, Enter menambah saudara	Semasa menaip, Tab menambah anak, Enter menambah adik-beradik
-Upload button, drag files onto the board, or paste	Botón de subir, arrastra archivos al tablero o pega	Hochladen-Schaltfläche, Dateien aufs Board ziehen oder einfügen	アップロードボタン、ボードへのドラッグ、または貼り付け	上传按钮、将文件拖到白板上或粘贴	上傳按鈕、將檔案拖到白板上或貼上	Tombol unggah, seret file ke papan, atau tempel	Butang muat naik, seret fail ke papan, atau tampal
-Enter / double-click	Intro / doble clic	Enter / Doppelklick	Enter / ダブルクリック	Enter / 双击	Enter / 按兩下	Enter / klik dua kali	Enter / dwiklik
-Edit text. Esc or click away to finish	Editar texto. Esc o haz clic fuera para terminar	Text bearbeiten. Esc oder daneben klicken zum Beenden	テキストを編集。Esc か外側のクリックで終了	编辑文字。按 Esc 或点击别处完成	編輯文字。按 Esc 或點擊別處完成	Edit teks. Esc atau klik di luar untuk selesai	Sunting teks. Esc atau klik di luar untuk selesai
-Double-click a cell; Tab / Enter move to the next cell (and add rows)	Doble clic en una celda; Tab / Intro pasan a la siguiente (y añaden filas)	Doppelklick auf eine Zelle; Tab / Enter springen zur nächsten Zelle (und fügen Zeilen hinzu)	セルをダブルクリック。Tab / Enter で次のセルへ（行も追加）	双击单元格；Tab / Enter 移到下一个单元格（并添加行）	按兩下儲存格；Tab / Enter 移到下一個儲存格（並新增列）	Klik dua kali sel; Tab / Enter pindah ke sel berikutnya (dan menambah baris)	Dwiklik sel; Tab / Enter beralih ke sel seterusnya (dan menambah baris)
-Laser pointer (collaborators see it)	Puntero láser (lo ven los colaboradores)	Laserpointer (für Mitwirkende sichtbar)	レーザーポインター（共同作業者にも見えます）	激光笔（协作者可见）	雷射筆（協作者可見）	Penunjuk laser (terlihat oleh kolaborator)	Penuding laser (dilihat oleh rakan kerjasama)
-Find on board / command palette	Buscar en el tablero / paleta de comandos	Auf dem Board suchen / Befehlspalette	ボード内検索 / コマンドパレット	在白板中查找 / 命令面板	在白板中尋找 / 命令面板	Cari di papan / palet perintah	Cari dalam papan / palet arahan
-Present frames as slides (arrows to move, Esc to exit)	Presentar marcos como diapositivas (flechas para avanzar, Esc para salir)	Rahmen als Folien präsentieren (Pfeiltasten zum Wechseln, Esc zum Beenden)	フレームをスライドとしてプレゼン（矢印キーで移動、Esc で終了）	将框架作为幻灯片演示（方向键切换，Esc 退出）	將框架作為投影片簡報（方向鍵切換，Esc 結束）	Presentasikan bingkai sebagai slide (panah untuk pindah, Esc untuk keluar)	Bentangkan bingkai sebagai slaid (anak panah untuk bergerak, Esc untuk keluar)
-Alt while dragging	Alt al arrastrar	Alt beim Ziehen	ドラッグ中に Alt	拖动时按 Alt	拖曳時按 Alt	Alt saat menyeret	Alt semasa menyeret
-Ignore smart guides for this move	Ignorar guías inteligentes en este movimiento	Intelligente Hilfslinien für diese Bewegung ignorieren	この移動ではスマートガイドを無視	本次移动忽略智能参考线	本次移動忽略智慧參考線	Abaikan panduan pintar untuk gerakan ini	Abaikan panduan pintar untuk gerakan ini
-Undo / redo your own changes	Deshacer / rehacer tus propios cambios	Eigene Änderungen rückgängig machen / wiederholen	自分の変更を元に戻す / やり直す	撤销 / 重做你自己的更改	復原 / 重做你自己的變更	Urungkan / ulangi perubahan Anda sendiri	Buat asal / buat semula perubahan anda sendiri
-Duplicate, copy, paste, select all	Duplicar, copiar, pegar, seleccionar todo	Duplizieren, kopieren, einfügen, alles auswählen	複製、コピー、貼り付け、すべて選択	复制副本、复制、粘贴、全选	再製、複製、貼上、全選	Duplikat, salin, tempel, pilih semua	Pendua, salin, tampal, pilih semua
-Delete, arrows	Suprimir, flechas	Entf, Pfeiltasten	Delete、矢印キー	Delete、方向键	Delete、方向鍵	Delete, tombol panah	Delete, kekunci anak panah
-Delete, nudge (Shift for 10×)	Eliminar, mover un poco (Mayús para 10×)	Löschen, verschieben (Umschalt für 10×)	削除、微調整（Shift で 10 倍）	删除、微移（按 Shift 移动 10 倍）	刪除、微調（按 Shift 移動 10 倍）	Hapus, geser sedikit (Shift untuk 10×)	Padam, anjak sedikit (Shift untuk 10×)
-Wheel / pinch	Rueda / pellizco	Mausrad / Pinch	ホイール / ピンチ	滚轮 / 双指缩放	滾輪 / 雙指縮放	Roda / cubit	Roda / cubit
-Mouse wheel zooms, trackpad scroll pans. Shift+1 fits the board	La rueda hace zoom y el panel táctil desplaza. Mayús+1 ajusta el tablero	Mausrad zoomt, Trackpad verschiebt. Umschalt+1 passt das Board ein	マウスホイールでズーム、トラックパッドでスクロール。Shift+1 で全体表示	鼠标滚轮缩放，触控板滚动平移。Shift+1 适应白板	滑鼠滾輪縮放，觸控板捲動平移。Shift+1 符合白板大小	Roda mouse untuk zoom, trackpad untuk menggeser. Shift+1 memaskan papan	Roda tetikus untuk zum, pad jejak untuk menggerak. Shift+1 memuatkan papan
-Move the view	Mover la vista	Ansicht verschieben	表示を移動	移动视图	移動檢視	Geser tampilan	Gerakkan paparan
-Rectangle	Rectángulo	Rechteck	長方形	矩形	矩形	Persegi panjang	Segi empat tepat
-Rounded rectangle	Rectángulo redondeado	Abgerundetes Rechteck	角丸長方形	圆角矩形	圓角矩形	Persegi panjang bulat	Segi empat tepat bucu bulat
-Circle / ellipse	Círculo / elipse	Kreis / Ellipse	円 / 楕円	圆形 / 椭圆	圓形 / 橢圓	Lingkaran / elips	Bulatan / elips
-Triangle	Triángulo	Dreieck	三角形	三角形	三角形	Segitiga	Segi tiga
-Diamond	Rombo	Raute	ひし形	菱形	菱形	Belah ketupat	Berlian
-Parallelogram	Paralelogramo	Parallelogramm	平行四辺形	平行四边形	平行四邊形	Jajar genjang	Segi empat selari
-Trapezoid	Trapecio	Trapez	台形	梯形	梯形	Trapesium	Trapezium
-Hexagon	Hexágono	Sechseck	六角形	六边形	六邊形	Segi enam	Heksagon
-Octagon	Octágono	Achteck	八角形	八边形	八邊形	Segi delapan	Oktagon
-Pentagon	Pentágono	Fünfeck	五角形	五边形	五邊形	Segi lima	Pentagon
-Cylinder	Cilindro	Zylinder	円柱	圆柱	圓柱	Silinder	Silinder
-Cloud	Nube	Wolke	雲	云	雲	Awan	Awan
-Cross	Cruz	Kreuz	十字	十字	十字	Silang	Pangkah
-Chevron	Chevrón	Chevron	山形	箭头形	箭頭形	Chevron	Chevron
-Block arrow	Flecha de bloque	Blockpfeil	ブロック矢印	块状箭头	區塊箭頭	Panah blok	Anak panah blok
-Speech bubble	Bocadillo	Sprechblase	吹き出し	对话气泡	對話框	Balon ucapan	Gelembung pertuturan
-Process	Proceso	Prozess	処理	流程	流程	Proses	Proses
-Decision	Decisión	Entscheidung	判断	判断	判斷	Keputusan	Keputusan
-Database	Base de datos	Datenbank	データベース	数据库	資料庫	Basis data	Pangkalan data
-Preparation	Preparación	Vorbereitung	準備	准备	準備	Persiapan	Persediaan
-Predefined process	Proceso predefinido	Vordefinierter Prozess	定義済み処理	预定义流程	預先定義流程	Proses terdefinisi	Proses pratakrif
-Manual operation	Operación manual	Manuelle Bearbeitung	手作業	手动操作	手動操作	Operasi manual	Operasi manual
-Input / output	Entrada / salida	Eingabe / Ausgabe	入力 / 出力	输入 / 输出	輸入 / 輸出	Masukan / keluaran	Input / output
-Start / end	Inicio / fin	Start / Ende	開始 / 終了	开始 / 结束	開始 / 結束	Mulai / selesai	Mula / tamat
-External / cloud	Externo / nube	Extern / Cloud	外部 / クラウド	外部 / 云	外部 / 雲端	Eksternal / awan	Luaran / awan
-Step	Paso	Schritt	ステップ	步骤	步驟	Langkah	Langkah
-Label	Etiqueta	Beschriftung	ラベル	标签	標籤	Label	Label
-Curved connector	Conector curvo	Gebogener Verbinder	曲線コネクター	曲线连接线	曲線連接線	Konektor lengkung	Penyambung melengkung
-Elbow connector	Conector en ángulo	Gewinkelter Verbinder	カギ線コネクター	折线连接线	折線連接線	Konektor siku	Penyambung siku
-Connected. A test message was posted.	Conectado. Se publicó un mensaje de prueba.	Verbunden. Eine Testnachricht wurde gepostet.	接続しました。テストメッセージを投稿しました。	已连接。已发布一条测试消息。	已連線。已張貼一則測試訊息。	Terhubung. Pesan uji telah dikirim.	Disambungkan. Mesej ujian telah disiarkan.
-Expiry date set.	Fecha de caducidad establecida.	Ablaufdatum festgelegt.	有効期限を設定しました。	已设置到期日期。	已設定到期日。	Tanggal kedaluwarsa diatur.	Tarikh tamat tempoh ditetapkan.
-Link no longer expires.	El enlace ya no caduca.	Der Link läuft nicht mehr ab.	リンクは無期限になりました。	链接不再过期。	連結不再過期。	Tautan tidak lagi kedaluwarsa.	Pautan tidak lagi tamat tempoh.
-New link made. The old one no longer works.	Nuevo enlace creado. El anterior ya no funciona.	Neuer Link erstellt. Der alte funktioniert nicht mehr.	新しいリンクを作成しました。古いリンクは使えなくなりました。	已生成新链接。旧链接已失效。	已建立新連結。舊連結已失效。	Tautan baru dibuat. Tautan lama tidak berfungsi lagi.	Pautan baharu dibuat. Pautan lama tidak berfungsi lagi.
-Password removed.	Contraseña eliminada.	Passwort entfernt.	パスワードを削除しました。	已移除密码。	已移除密碼。	Kata sandi dihapus.	Kata laluan dibuang.
-Password set. Share it separately from the link.	Contraseña establecida. Compártela aparte del enlace.	Passwort festgelegt. Teile es getrennt vom Link.	パスワードを設定しました。リンクとは別に伝えてください。	已设置密码。请与链接分开分享。	已設定密碼。請與連結分開分享。	Kata sandi diatur. Bagikan terpisah dari tautan.	Kata laluan ditetapkan. Kongsikannya berasingan daripada pautan.
-Loading web boards…	Cargando tableros web…	Web-Boards werden geladen…	ウェブのボードを読み込み中…	正在加载网页白板…	正在載入網頁白板…	Memuat papan web…	Memuatkan papan web…
-Making a backup…	Haciendo una copia de seguridad…	Sicherung wird erstellt…	バックアップを作成中…	正在备份…	正在備份…	Membuat cadangan…	Membuat sandaran…
-Uploading boards…	Subiendo tableros…	Boards werden hochgeladen…	ボードをアップロード中…	正在上传白板…	正在上傳白板…	Mengunggah papan…	Memuat naik papan…
-Couldn't connect to this board.	No se pudo conectar con este tablero.	Verbindung zu diesem Board nicht möglich.	このボードに接続できませんでした。	无法连接到此白板。	無法連線到此白板。	Tidak dapat terhubung ke papan ini.	Tidak dapat menyambung ke papan ini.
-Saved version	Versión guardada	Gespeicherte Version	保存したバージョン	已保存的版本	已儲存的版本	Versi tersimpan	Versi disimpan
-YouTube video	Vídeo de YouTube	YouTube-Video	YouTube 動画	YouTube 视频	YouTube 影片	Video YouTube	Video YouTube
-Group the selected stickies into themes	Agrupa las notas seleccionadas por temas	Gruppiere die ausgewählten Haftnotizen nach Themen	選択した付箋をテーマごとにまとめて	把选中的便利贴按主题分组	把選取的便利貼依主題分組	Kelompokkan catatan tempel terpilih menjadi tema	Kumpulkan nota lekit yang dipilih mengikut tema
+en	es	de	ja	zh-CN	zh-TW	id	ms	si
+just now	ahora mismo	gerade eben	たった今	刚刚	剛剛	baru saja	baru sahaja	මේ දැන්
+Just now	Ahora mismo	Gerade eben	たった今	刚刚	剛剛	Baru saja	Baru sahaja	මේ දැන්
+{0} min ago	hace {0} min	vor {0} Min.	{0} 分前	{0} 分钟前	{0} 分鐘前	{0} mnt lalu	{0} min lalu	විනාඩි {0} කට පෙර
+{0} h ago	hace {0} h	vor {0} Std.	{0} 時間前	{0} 小时前	{0} 小時前	{0} jam lalu	{0} jam lalu	පැය {0} කට පෙර
+{0} d ago	hace {0} d	vor {0} T.	{0} 日前	{0} 天前	{0} 天前	{0} hari lalu	{0} hari lalu	දින {0} කට පෙර
+the whole board	todo el tablero	das ganze Board	ボード全体	整个白板	整個白板	seluruh papan	seluruh papan	මුළු පුවරුව
+{0} selected item{1}	{0} elementos seleccionados	{0} ausgewählte Elemente	選択した {0} 個の項目	{0} 个所选项目	{0} 個所選項目	{0} item terpilih	{0} item yang dipilih	තෝරාගත් අයිතම {0}
+Add an Anthropic (Claude) or OpenAI (ChatGPT) API key in settings.	Añade una clave de API de Anthropic (Claude) u OpenAI (ChatGPT) en la configuración.	Füge in den Einstellungen einen API-Schlüssel von Anthropic (Claude) oder OpenAI (ChatGPT) hinzu.	設定で Anthropic（Claude）または OpenAI（ChatGPT）の API キーを追加してください。	请在设置中添加 Anthropic（Claude）或 OpenAI（ChatGPT）API 密钥。	請在設定中新增 Anthropic（Claude）或 OpenAI（ChatGPT）API 金鑰。	Tambahkan kunci API Anthropic (Claude) atau OpenAI (ChatGPT) di pengaturan.	Tambah kunci API Anthropic (Claude) atau OpenAI (ChatGPT) dalam tetapan.	සැකසීම් තුළ Anthropic (Claude) හෝ OpenAI (ChatGPT) API යතුරක් එක් කරන්න.
+Something went wrong.	Algo salió mal.	Etwas ist schiefgelaufen.	問題が発生しました。	出了点问题。	發生錯誤。	Terjadi kesalahan.	Sesuatu tidak kena.	යමක් වැරදී ගියා.
+Default	Predeterminado	Standard	デフォルト	默认	預設	Bawaan	Lalai	පෙරනිමි
+White	Blanco	Weiß	白	白色	白色	Putih	Putih	සුදු
+Warm	Cálido	Warm	ウォーム	暖色	暖色	Hangat	Hangat	උණුසුම්
+Cool	Frío	Kühl	クール	冷色	冷色	Sejuk	Sejuk	සිසිල්
+Mint	Menta	Mint	ミント	薄荷	薄荷	Mint	Pudina	මින්ට්
+Slate	Pizarra	Schiefer	スレート	石板	石板	Batu tulis	Batu loh	ස්ලේට්
+Detect mouse or trackpad	Detectar ratón o panel táctil	Maus oder Trackpad erkennen	マウスかトラックパッドかを自動判定	自动识别鼠标或触控板	自動辨識滑鼠或觸控板	Deteksi mouse atau trackpad	Kesan tetikus atau pad jejak	මූසිකය හෝ ට්‍රැක්පෑඩය හඳුනාගන්න
+Wheel zooms	La rueda hace zoom	Mausrad zoomt	ホイールでズーム	滚轮缩放	滾輪縮放	Roda untuk zoom	Roda untuk zum	රෝදයෙන් විශාලනය
+Wheel scrolls (trackpad style)	La rueda desplaza (como un panel táctil)	Mausrad verschiebt (wie Trackpad)	ホイールでスクロール（トラックパッド方式）	滚轮平移（触控板方式）	滾輪平移（觸控板方式）	Roda untuk menggulir (gaya trackpad)	Roda untuk menatal (gaya pad jejak)	රෝදයෙන් අනුචලනය (ට්‍රැක්පෑඩ ආකාරයට)
+Hold Alt while dragging to turn off for one move	Mantén Alt al arrastrar para desactivarlas en ese movimiento	Alt beim Ziehen gedrückt halten, um sie für eine Bewegung auszuschalten	ドラッグ中に Alt を押すと、その移動だけオフになります	拖动时按住 Alt 可在本次移动中关闭	拖曳時按住 Alt 可在本次移動中關閉	Tahan Alt saat menyeret untuk mematikannya sekali	Tahan Alt semasa menyeret untuk mematikannya bagi satu gerakan	එක් චලනයක් සඳහා අක්‍රිය කිරීමට අදින අතරතුර Alt අල්ලාගෙන සිටින්න
+V, N, T, S… pick tools. Turn off if they clash with a screen reader.	V, N, T, S… eligen herramientas. Desactívalo si chocan con un lector de pantalla.	V, N, T, S… wählen Werkzeuge. Ausschalten, wenn sie mit einem Screenreader kollidieren.	V、N、T、S… でツールを選択。スクリーンリーダーと競合する場合はオフにしてください。	V、N、T、S… 用于选择工具。如果与屏幕阅读器冲突，请关闭。	V、N、T、S… 用於選擇工具。若與螢幕閱讀器衝突，請關閉。	V, N, T, S… memilih alat. Matikan jika bentrok dengan pembaca layar.	V, N, T, S… memilih alat. Matikan jika bercanggah dengan pembaca skrin.	V, N, T, S… මෙවලම් තෝරයි. තිර කියවනයක් සමඟ ගැටේ නම් අක්‍රිය කරන්න.
+Select shapes only by their actual outline, with a smaller hit area	Selecciona formas solo por su contorno real, con un área de clic menor	Formen nur über ihre tatsächliche Kontur auswählen, mit kleinerem Trefferbereich	図形を実際の輪郭でのみ選択し、クリック範囲を小さくします	仅按形状的实际轮廓选择，点击区域更小	僅依形狀的實際輪廓選取，點擊範圍更小	Pilih bentuk hanya dari garis tepinya, dengan area klik lebih kecil	Pilih bentuk hanya mengikut garis luarnya, dengan kawasan klik lebih kecil	කුඩා ක්ලික් ප්‍රදේශයක් සමඟ, හැඩ තෝරන්න ඒවායේ සැබෑ දාරයෙන් පමණි
+Show the colour's name on stickies and shapes	Mostrar el nombre del color en notas y formas	Farbnamen auf Haftnotizen und Formen anzeigen	付箋や図形に色の名前を表示	在便利贴和形状上显示颜色名称	在便利貼和形狀上顯示顏色名稱	Tampilkan nama warna pada catatan tempel dan bentuk	Tunjukkan nama warna pada nota lekit dan bentuk	ඇලෙන සටහන් සහ හැඩ මත වර්ණයේ නම පෙන්වන්න
+min	min	Min.	分	分钟	分鐘	mnt	min	විනාඩි
+Someone	Alguien	Jemand	誰か	某人	某人	Seseorang	Seseorang	කවුරුහරි
+ink	tinta	Tinte	インク	墨色	墨色	tinta	dakwat	තීන්ත
+Select, hand (or hold Space and drag)	Seleccionar, mano (o mantén Espacio y arrastra)	Auswählen, Hand (oder Leertaste halten und ziehen)	選択、手のひら（またはスペースを押しながらドラッグ）	选择、抓手（或按住空格键拖动）	選取、抓手（或按住空白鍵拖曳）	Pilih, tangan (atau tahan Spasi lalu seret)	Pilih, tangan (atau tahan Space dan seret)	තෝරන්න, අත (හෝ Space අල්ලාගෙන අදින්න)
+Sticky note, text, shape. Click to place or drag to size	Nota adhesiva, texto, forma. Haz clic para colocar o arrastra para dimensionar	Haftnotiz, Text, Form. Klicken zum Platzieren oder ziehen für die Größe	付箋、テキスト、図形。クリックで配置、ドラッグでサイズ指定	便利贴、文字、形状。点击放置或拖动调整大小	便利貼、文字、形狀。點擊放置或拖曳調整大小	Catatan tempel, teks, bentuk. Klik untuk menaruh atau seret untuk mengatur ukuran	Nota lekit, teks, bentuk. Klik untuk meletak atau seret untuk saiz	ඇලෙන සටහන, පෙළ, හැඩය. තැබීමට ක්ලික් කරන්න හෝ ප්‍රමාණයට අදින්න
+Connection line: drag from one item to another	Línea de conexión: arrastra de un elemento a otro	Verbindungslinie: von einem Element zum anderen ziehen	接続線：項目から項目へドラッグ	连接线：从一个项目拖到另一个项目	連接線：從一個項目拖到另一個項目	Garis penghubung: seret dari satu item ke item lain	Garisan penyambung: seret dari satu item ke item lain	සම්බන්ධක රේඛාව: එක් අයිතමයක සිට තවත් එකකට අදින්න
+Comment, frame, mind map	Comentario, marco, mapa mental	Kommentar, Rahmen, Mindmap	コメント、フレーム、マインドマップ	评论、框架、思维导图	評論、框架、心智圖	Komentar, bingkai, peta pikiran	Ulasan, bingkai, peta minda	අදහස, රාමුව, මනස් සිතියම
+Tab adds a child, Enter adds a sibling while typing	Al escribir, Tab añade un hijo y Enter un hermano	Beim Tippen fügt Tab ein Kind hinzu, Enter ein Geschwister	入力中に Tab で子、Enter で兄弟を追加	输入时按 Tab 添加子节点，按 Enter 添加同级节点	輸入時按 Tab 新增子節點，按 Enter 新增同級節點	Saat mengetik, Tab menambah anak, Enter menambah saudara	Semasa menaip, Tab menambah anak, Enter menambah adik-beradik	ටයිප් කරන අතරතුර Tab උප අයිතමයක්ද, Enter සම අයිතමයක්ද එක් කරයි
+Upload button, drag files onto the board, or paste	Botón de subir, arrastra archivos al tablero o pega	Hochladen-Schaltfläche, Dateien aufs Board ziehen oder einfügen	アップロードボタン、ボードへのドラッグ、または貼り付け	上传按钮、将文件拖到白板上或粘贴	上傳按鈕、將檔案拖到白板上或貼上	Tombol unggah, seret file ke papan, atau tempel	Butang muat naik, seret fail ke papan, atau tampal	උඩුගත බොත්තම, ගොනු පුවරුවට ඇදීම, හෝ ඇලවීම
+Enter / double-click	Intro / doble clic	Enter / Doppelklick	Enter / ダブルクリック	Enter / 双击	Enter / 按兩下	Enter / klik dua kali	Enter / dwiklik	Enter / දෙවරක් ක්ලික්
+Edit text. Esc or click away to finish	Editar texto. Esc o haz clic fuera para terminar	Text bearbeiten. Esc oder daneben klicken zum Beenden	テキストを編集。Esc か外側のクリックで終了	编辑文字。按 Esc 或点击别处完成	編輯文字。按 Esc 或點擊別處完成	Edit teks. Esc atau klik di luar untuk selesai	Sunting teks. Esc atau klik di luar untuk selesai	පෙළ සංස්කරණය. අවසන් කිරීමට Esc හෝ පිටතින් ක්ලික් කරන්න
+Double-click a cell; Tab / Enter move to the next cell (and add rows)	Doble clic en una celda; Tab / Intro pasan a la siguiente (y añaden filas)	Doppelklick auf eine Zelle; Tab / Enter springen zur nächsten Zelle (und fügen Zeilen hinzu)	セルをダブルクリック。Tab / Enter で次のセルへ（行も追加）	双击单元格；Tab / Enter 移到下一个单元格（并添加行）	按兩下儲存格；Tab / Enter 移到下一個儲存格（並新增列）	Klik dua kali sel; Tab / Enter pindah ke sel berikutnya (dan menambah baris)	Dwiklik sel; Tab / Enter beralih ke sel seterusnya (dan menambah baris)	කොටුවක් දෙවරක් ක්ලික් කරන්න; Tab / Enter ඊළඟ කොටුවට යයි (සහ පේළි එක් කරයි)
+Laser pointer (collaborators see it)	Puntero láser (lo ven los colaboradores)	Laserpointer (für Mitwirkende sichtbar)	レーザーポインター（共同作業者にも見えます）	激光笔（协作者可见）	雷射筆（協作者可見）	Penunjuk laser (terlihat oleh kolaborator)	Penuding laser (dilihat oleh rakan kerjasama)	ලේසර් දර්ශකය (සහයෝගීන්ට පෙනේ)
+Find on board / command palette	Buscar en el tablero / paleta de comandos	Auf dem Board suchen / Befehlspalette	ボード内検索 / コマンドパレット	在白板中查找 / 命令面板	在白板中尋找 / 命令面板	Cari di papan / palet perintah	Cari dalam papan / palet arahan	පුවරුවේ සොයන්න / විධාන පුවරුව
+Present frames as slides (arrows to move, Esc to exit)	Presentar marcos como diapositivas (flechas para avanzar, Esc para salir)	Rahmen als Folien präsentieren (Pfeiltasten zum Wechseln, Esc zum Beenden)	フレームをスライドとしてプレゼン（矢印キーで移動、Esc で終了）	将框架作为幻灯片演示（方向键切换，Esc 退出）	將框架作為投影片簡報（方向鍵切換，Esc 結束）	Presentasikan bingkai sebagai slide (panah untuk pindah, Esc untuk keluar)	Bentangkan bingkai sebagai slaid (anak panah untuk bergerak, Esc untuk keluar)	රාමු ස්ලයිඩ ලෙස ඉදිරිපත් කරන්න (යාමට ඊතල, පිටවීමට Esc)
+Alt while dragging	Alt al arrastrar	Alt beim Ziehen	ドラッグ中に Alt	拖动时按 Alt	拖曳時按 Alt	Alt saat menyeret	Alt semasa menyeret	අදින අතරතුර Alt
+Ignore smart guides for this move	Ignorar guías inteligentes en este movimiento	Intelligente Hilfslinien für diese Bewegung ignorieren	この移動ではスマートガイドを無視	本次移动忽略智能参考线	本次移動忽略智慧參考線	Abaikan panduan pintar untuk gerakan ini	Abaikan panduan pintar untuk gerakan ini	මෙම චලනයට ස්මාර්ට් මාර්ගෝපදේශ නොසලකන්න
+Undo / redo your own changes	Deshacer / rehacer tus propios cambios	Eigene Änderungen rückgängig machen / wiederholen	自分の変更を元に戻す / やり直す	撤销 / 重做你自己的更改	復原 / 重做你自己的變更	Urungkan / ulangi perubahan Anda sendiri	Buat asal / buat semula perubahan anda sendiri	ඔබේම වෙනස්කම් අහෝසි / යළි කරන්න
+Duplicate, copy, paste, select all	Duplicar, copiar, pegar, seleccionar todo	Duplizieren, kopieren, einfügen, alles auswählen	複製、コピー、貼り付け、すべて選択	复制副本、复制、粘贴、全选	再製、複製、貼上、全選	Duplikat, salin, tempel, pilih semua	Pendua, salin, tampal, pilih semua	අනුපිටපත්, පිටපත්, අලවන්න, සියල්ල තෝරන්න
+Delete, arrows	Suprimir, flechas	Entf, Pfeiltasten	Delete、矢印キー	Delete、方向键	Delete、方向鍵	Delete, tombol panah	Delete, kekunci anak panah	Delete, ඊතල
+Delete, nudge (Shift for 10×)	Eliminar, mover un poco (Mayús para 10×)	Löschen, verschieben (Umschalt für 10×)	削除、微調整（Shift で 10 倍）	删除、微移（按 Shift 移动 10 倍）	刪除、微調（按 Shift 移動 10 倍）	Hapus, geser sedikit (Shift untuk 10×)	Padam, anjak sedikit (Shift untuk 10×)	මකන්න, සුළුවෙන් සෙලවීම (10× සඳහා Shift)
+Wheel / pinch	Rueda / pellizco	Mausrad / Pinch	ホイール / ピンチ	滚轮 / 双指缩放	滾輪 / 雙指縮放	Roda / cubit	Roda / cubit	රෝදය / ඇඟිලි දෙකෙන් මිරිකීම
+Mouse wheel zooms, trackpad scroll pans. Shift+1 fits the board	La rueda hace zoom y el panel táctil desplaza. Mayús+1 ajusta el tablero	Mausrad zoomt, Trackpad verschiebt. Umschalt+1 passt das Board ein	マウスホイールでズーム、トラックパッドでスクロール。Shift+1 で全体表示	鼠标滚轮缩放，触控板滚动平移。Shift+1 适应白板	滑鼠滾輪縮放，觸控板捲動平移。Shift+1 符合白板大小	Roda mouse untuk zoom, trackpad untuk menggeser. Shift+1 memaskan papan	Roda tetikus untuk zum, pad jejak untuk menggerak. Shift+1 memuatkan papan	මූසික රෝදයෙන් විශාලනය, ට්‍රැක්පෑඩයෙන් චලනය. Shift+1 පුවරුවට ගළපයි
+Move the view	Mover la vista	Ansicht verschieben	表示を移動	移动视图	移動檢視	Geser tampilan	Gerakkan paparan	දසුන චලනය කරන්න
+Rectangle	Rectángulo	Rechteck	長方形	矩形	矩形	Persegi panjang	Segi empat tepat	සෘජුකෝණාස්‍රය
+Rounded rectangle	Rectángulo redondeado	Abgerundetes Rechteck	角丸長方形	圆角矩形	圓角矩形	Persegi panjang bulat	Segi empat tepat bucu bulat	වටකුරු සෘජුකෝණාස්‍රය
+Circle / ellipse	Círculo / elipse	Kreis / Ellipse	円 / 楕円	圆形 / 椭圆	圓形 / 橢圓	Lingkaran / elips	Bulatan / elips	වෘත්තය / ඉලිප්සය
+Triangle	Triángulo	Dreieck	三角形	三角形	三角形	Segitiga	Segi tiga	ත්‍රිකෝණය
+Diamond	Rombo	Raute	ひし形	菱形	菱形	Belah ketupat	Berlian	දියමන්ති හැඩය
+Parallelogram	Paralelogramo	Parallelogramm	平行四辺形	平行四边形	平行四邊形	Jajar genjang	Segi empat selari	සමාන්තරාස්‍රය
+Trapezoid	Trapecio	Trapez	台形	梯形	梯形	Trapesium	Trapezium	ත්‍රපීසියම
+Hexagon	Hexágono	Sechseck	六角形	六边形	六邊形	Segi enam	Heksagon	ෂඩාස්‍රය
+Octagon	Octágono	Achteck	八角形	八边形	八邊形	Segi delapan	Oktagon	අෂ්ටාස්‍රය
+Pentagon	Pentágono	Fünfeck	五角形	五边形	五邊形	Segi lima	Pentagon	පංචාස්‍රය
+Cylinder	Cilindro	Zylinder	円柱	圆柱	圓柱	Silinder	Silinder	සිලින්ඩරය
+Cloud	Nube	Wolke	雲	云	雲	Awan	Awan	වලාකුළ
+Cross	Cruz	Kreuz	十字	十字	十字	Silang	Pangkah	කුරුසය
+Chevron	Chevrón	Chevron	山形	箭头形	箭頭形	Chevron	Chevron	ෂෙව්රොන්
+Block arrow	Flecha de bloque	Blockpfeil	ブロック矢印	块状箭头	區塊箭頭	Panah blok	Anak panah blok	කුට්ටි ඊතලය
+Speech bubble	Bocadillo	Sprechblase	吹き出し	对话气泡	對話框	Balon ucapan	Gelembung pertuturan	කතා බුබුල
+Process	Proceso	Prozess	処理	流程	流程	Proses	Proses	ක්‍රියාවලිය
+Decision	Decisión	Entscheidung	判断	判断	判斷	Keputusan	Keputusan	තීරණය
+Database	Base de datos	Datenbank	データベース	数据库	資料庫	Basis data	Pangkalan data	දත්ත ගබඩාව
+Preparation	Preparación	Vorbereitung	準備	准备	準備	Persiapan	Persediaan	සූදානම
+Predefined process	Proceso predefinido	Vordefinierter Prozess	定義済み処理	预定义流程	預先定義流程	Proses terdefinisi	Proses pratakrif	පූර්ව නිර්වචිත ක්‍රියාවලිය
+Manual operation	Operación manual	Manuelle Bearbeitung	手作業	手动操作	手動操作	Operasi manual	Operasi manual	අතින් කරන මෙහෙයුම
+Input / output	Entrada / salida	Eingabe / Ausgabe	入力 / 出力	输入 / 输出	輸入 / 輸出	Masukan / keluaran	Input / output	ආදානය / ප්‍රතිදානය
+Start / end	Inicio / fin	Start / Ende	開始 / 終了	开始 / 结束	開始 / 結束	Mulai / selesai	Mula / tamat	ආරම්භය / අවසානය
+External / cloud	Externo / nube	Extern / Cloud	外部 / クラウド	外部 / 云	外部 / 雲端	Eksternal / awan	Luaran / awan	බාහිර / වලාකුළ
+Step	Paso	Schritt	ステップ	步骤	步驟	Langkah	Langkah	පියවර
+Label	Etiqueta	Beschriftung	ラベル	标签	標籤	Label	Label	ලේබලය
+Curved connector	Conector curvo	Gebogener Verbinder	曲線コネクター	曲线连接线	曲線連接線	Konektor lengkung	Penyambung melengkung	වක්‍ර සම්බන්ධකය
+Elbow connector	Conector en ángulo	Gewinkelter Verbinder	カギ線コネクター	折线连接线	折線連接線	Konektor siku	Penyambung siku	වැලමිට සම්බන්ධකය
+Connected. A test message was posted.	Conectado. Se publicó un mensaje de prueba.	Verbunden. Eine Testnachricht wurde gepostet.	接続しました。テストメッセージを投稿しました。	已连接。已发布一条测试消息。	已連線。已張貼一則測試訊息。	Terhubung. Pesan uji telah dikirim.	Disambungkan. Mesej ujian telah disiarkan.	සම්බන්ධ විය. පරීක්ෂණ පණිවිඩයක් පළ කළා.
+Expiry date set.	Fecha de caducidad establecida.	Ablaufdatum festgelegt.	有効期限を設定しました。	已设置到期日期。	已設定到期日。	Tanggal kedaluwarsa diatur.	Tarikh tamat tempoh ditetapkan.	කල් ඉකුත් වන දිනය සකසා ඇත.
+Link no longer expires.	El enlace ya no caduca.	Der Link läuft nicht mehr ab.	リンクは無期限になりました。	链接不再过期。	連結不再過期。	Tautan tidak lagi kedaluwarsa.	Pautan tidak lagi tamat tempoh.	සබැඳිය තවදුරටත් කල් ඉකුත් නොවේ.
+New link made. The old one no longer works.	Nuevo enlace creado. El anterior ya no funciona.	Neuer Link erstellt. Der alte funktioniert nicht mehr.	新しいリンクを作成しました。古いリンクは使えなくなりました。	已生成新链接。旧链接已失效。	已建立新連結。舊連結已失效。	Tautan baru dibuat. Tautan lama tidak berfungsi lagi.	Pautan baharu dibuat. Pautan lama tidak berfungsi lagi.	නව සබැඳියක් සෑදුවා. පැරණි එක තවදුරටත් ක්‍රියා නොකරයි.
+Password removed.	Contraseña eliminada.	Passwort entfernt.	パスワードを削除しました。	已移除密码。	已移除密碼。	Kata sandi dihapus.	Kata laluan dibuang.	මුරපදය ඉවත් කළා.
+Password set. Share it separately from the link.	Contraseña establecida. Compártela aparte del enlace.	Passwort festgelegt. Teile es getrennt vom Link.	パスワードを設定しました。リンクとは別に伝えてください。	已设置密码。请与链接分开分享。	已設定密碼。請與連結分開分享。	Kata sandi diatur. Bagikan terpisah dari tautan.	Kata laluan ditetapkan. Kongsikannya berasingan daripada pautan.	මුරපදය සකසා ඇත. එය සබැඳියෙන් වෙනම බෙදාගන්න.
+Loading web boards…	Cargando tableros web…	Web-Boards werden geladen…	ウェブのボードを読み込み中…	正在加载网页白板…	正在載入網頁白板…	Memuat papan web…	Memuatkan papan web…	වෙබ් පුවරු පූරණය වෙමින්…
+Making a backup…	Haciendo una copia de seguridad…	Sicherung wird erstellt…	バックアップを作成中…	正在备份…	正在備份…	Membuat cadangan…	Membuat sandaran…	උපස්ථයක් සාදමින්…
+Uploading boards…	Subiendo tableros…	Boards werden hochgeladen…	ボードをアップロード中…	正在上传白板…	正在上傳白板…	Mengunggah papan…	Memuat naik papan…	පුවරු උඩුගත කරමින්…
+Couldn't connect to this board.	No se pudo conectar con este tablero.	Verbindung zu diesem Board nicht möglich.	このボードに接続できませんでした。	无法连接到此白板。	無法連線到此白板。	Tidak dapat terhubung ke papan ini.	Tidak dapat menyambung ke papan ini.	මෙම පුවරුවට සම්බන්ධ විය නොහැකි විය.
+Saved version	Versión guardada	Gespeicherte Version	保存したバージョン	已保存的版本	已儲存的版本	Versi tersimpan	Versi disimpan	සුරැකි අනුවාදය
+YouTube video	Vídeo de YouTube	YouTube-Video	YouTube 動画	YouTube 视频	YouTube 影片	Video YouTube	Video YouTube	YouTube වීඩියෝව
+Group the selected stickies into themes	Agrupa las notas seleccionadas por temas	Gruppiere die ausgewählten Haftnotizen nach Themen	選択した付箋をテーマごとにまとめて	把选中的便利贴按主题分组	把選取的便利貼依主題分組	Kelompokkan catatan tempel terpilih menjadi tema	Kumpulkan nota lekit yang dipilih mengikut tema	තෝරාගත් ඇලෙන සටහන් තේමා අනුව සමූහ කරන්න

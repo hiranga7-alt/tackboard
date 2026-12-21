@@ -1,4 +1,5 @@
 import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/noto-sans-sinhala";
 import "../../src/app/globals.css";
 import "./desktop.css";
 import { useEffect, useMemo, useState } from "react";

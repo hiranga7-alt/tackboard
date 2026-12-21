@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
-body { font-family: "Hanken Grotesk Variable", system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
+body { font-family: "Hanken Grotesk Variable", "Noto Sans Sinhala Variable", system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 a { color: inherit; }
@@ -556,3 +556,4 @@ html.i18n-wait body { visibility: hidden; }
 .brand .landing-lang { margin-left: auto; font-weight: 400; }
 .settings .lang-pick { margin: 4px 0 8px; }
 @media (max-width: 640px) { .dash-top .lang-pick select { max-width: 96px; } }
+html[lang="si"] body { line-height: 1.6; }

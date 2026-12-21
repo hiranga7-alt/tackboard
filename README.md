@@ -267,7 +267,7 @@ People listed in `ADMIN_EMAILS` get **/admin**: number of people, active people 
 
 ## Languages
 
-Menus, buttons and messages are available in English, Spanish, German, Japanese, Chinese (Simplified and Traditional), Bahasa Indonesia and Bahasa Melayu. The first visit follows the browser's language; anyone can change it from the globe menu on the home page, the sign-in page, **Settings**, or the board menu → **Preferences**. The choice is remembered per browser (and per computer in the desktop app).
+Menus, buttons and messages are available in English, Spanish, German, Japanese, Chinese (Simplified and Traditional), Bahasa Indonesia, Bahasa Melayu and Sinhala. The first visit follows the browser's language; anyone can change it from the globe menu on the home page, the sign-in page, **Settings**, or the board menu → **Preferences**. The choice is remembered per browser (and per computer in the desktop app).
 
 Board content is never translated: board names, sticky notes, comments, people's names and the contents of templates stay as written.
 

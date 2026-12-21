@@ -11,7 +11,7 @@
 // translate="no" so it is never touched, and inputs and editors are skipped.
 // Text drawn on the canvas uses t() directly.
 
-export type Lang = "en" | "es" | "de" | "ja" | "zh-CN" | "zh-TW" | "id" | "ms";
+export type Lang = "en" | "es" | "de" | "ja" | "zh-CN" | "zh-TW" | "id" | "ms" | "si";
 
 export const LANGS: { code: Lang; name: string; en: string }[] = [
   { code: "en", name: "English", en: "English" },
@@ -22,6 +22,7 @@ export const LANGS: { code: Lang; name: string; en: string }[] = [
   { code: "zh-TW", name: "繁體中文", en: "Chinese (Traditional)" },
   { code: "id", name: "Bahasa Indonesia", en: "Indonesian" },
   { code: "ms", name: "Bahasa Melayu", en: "Malay" },
+  { code: "si", name: "සිංහල", en: "Sinhala" },
 ];
 
 export const STORAGE_KEY = "tackboard.lang";
@@ -36,6 +37,7 @@ const loaders: Record<Exclude<Lang, "en">, () => Promise<{ default: Dict }>> = {
   "zh-TW": () => import("./locales/zh-TW.json"),
   id: () => import("./locales/id.json"),
   ms: () => import("./locales/ms.json"),
+  si: () => import("./locales/si.json"),
 };
 
 let lang: Lang = "en";
@@ -74,6 +76,7 @@ export function detectLang(): Lang {
     if (p.startsWith("ja")) return "ja";
     if (p.startsWith("id") || p.startsWith("in")) return "id";
     if (p.startsWith("ms")) return "ms";
+    if (p.startsWith("si")) return "si";
   }
   return "en";
 }
@@ -342,4 +345,4 @@ export function initI18n(): Promise<void> {
  * Inline script for <head>: hides the page until the saved language is
  * applied, so people don't see a flash of English. Safety timeout 1.5 s.
  */
-export const EARLY_SCRIPT = `(function(){try{var l=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(!l){var n=(navigator.languages&&navigator.languages[0]||navigator.language||'').toLowerCase();if(/^(es|de|ja|zh|id|in|ms)/.test(n))l=n;}if(l&&!/^en/.test(l)){var d=document.documentElement;d.classList.add('i18n-wait');setTimeout(function(){d.classList.remove('i18n-wait')},1500);}}catch(e){}})();`;
+export const EARLY_SCRIPT = `(function(){try{var l=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});if(!l){var n=(navigator.languages&&navigator.languages[0]||navigator.language||'').toLowerCase();if(/^(es|de|ja|zh|id|in|ms|si)/.test(n))l=n;}if(l&&!/^en/.test(l)){var d=document.documentElement;d.classList.add('i18n-wait');setTimeout(function(){d.classList.remove('i18n-wait')},1500);}}catch(e){}})();`;
