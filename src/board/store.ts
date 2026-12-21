@@ -194,6 +194,13 @@ export class ViewStore implements Store {
   /** items hidden by private mode (others' work), drawn as placeholders */
   privateItems: Item[] = [];
   private off: () => void;
+  /**
+   * For people who may only comment: their changes (comments and reactions) are sent through the
+   * server instead of written to the live board, and shown here until the live copy catches up.
+   */
+  writer?: { set(items: Item[]): void; remove(ids: string[]): void };
+  private pending = new Map<string, { it: Item; at: number }>();
+  private pendingGone = new Map<string, number>();
   constructor(
     public base: Store,
     private me: () => string,
@@ -209,8 +216,30 @@ export class ViewStore implements Store {
     this.off();
   }
   list() {
-    const src = this.base.list();
+    let src = this.base.list();
+    if (this.pending.size || this.pendingGone.size) {
+      if (src !== this.src) this.dirty = true;
+      const now = Date.now();
+      const byId = new Map(src.map((i) => [i.id, i]));
+      for (const [id, p] of this.pending) {
+        const live = byId.get(id);
+        if ((live && JSON.stringify(live) === JSON.stringify(p.it)) || now - p.at > 15000) this.pending.delete(id);
+      }
+      for (const [id, at] of this.pendingGone) if (!byId.has(id) || now - at > 15000) this.pendingGone.delete(id);
+      if (this.pending.size || this.pendingGone.size) {
+        if (!this.dirty && this.cache.length) return this.cache;
+        for (const [id, p] of this.pending) byId.set(id, p.it);
+        for (const id of this.pendingGone.keys()) byId.delete(id);
+        const merged = [...byId.values()].sort((a, b) => a.z - b.z || (a.id < b.id ? -1 : 1));
+        this.src = src;
+        src = merged;
+        return this.compute(src, src);
+      }
+    }
     if (!this.dirty && src === this.src) return this.cache;
+    return this.compute(src, src);
+  }
+  private compute(src: Item[], orig: Item[]) {
     const meta = this.base.getMeta();
     const hiddenLayers = new Set((meta.layers ?? []).filter((l) => l.hidden).map((l) => l.id));
     this.lockedLayers = new Set((meta.layers ?? []).filter((l) => l.locked).map((l) => l.id));
@@ -229,15 +258,24 @@ export class ViewStore implements Store {
       this.ids = new Set(this.cache.map((i) => i.id));
       this.privateItems = privOn ? src.filter((i) => i.priv && i.priv !== me && i.type !== "line" && !(i.layer && hiddenLayers.has(i.layer))) : [];
     }
-    this.src = src;
+    if (src === orig && !this.pending.size) this.src = src;
     this.dirty = false;
     return this.cache;
   }
   get(id: string) {
     this.list();
-    return this.ids.has(id) ? this.base.get(id) : undefined;
+    if (!this.ids.has(id)) return undefined;
+    return this.pending.get(id)?.it ?? this.base.get(id);
   }
   set(items: Item[]) {
+    if (this.writer) {
+      const ok = items.filter((i) => i.type === "comment" || this.base.get(i.id));
+      const now = Date.now();
+      for (const i of ok) this.pending.set(i.id, { it: i, at: now });
+      this.dirty = true;
+      this.writer.set(ok);
+      return;
+    }
     const meta = this.base.getMeta();
     const layer = this.active();
     const priv = meta.priv?.on ? this.me() : undefined;
@@ -252,6 +290,16 @@ export class ViewStore implements Store {
     );
   }
   remove(ids: string[]) {
+    if (this.writer) {
+      const now = Date.now();
+      for (const id of ids) {
+        this.pendingGone.set(id, now);
+        this.pending.delete(id);
+      }
+      this.dirty = true;
+      this.writer.remove(ids);
+      return;
+    }
     this.base.remove(ids);
   }
   pause() {

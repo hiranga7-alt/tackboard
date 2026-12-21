@@ -87,3 +87,29 @@ CREATE TABLE IF NOT EXISTS "user_template" (
   "createdAt" timestamp NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS "user_template_user_idx" ON "user_template" ("userId", "createdAt");
+
+-- Added in the "sharing, notifications and admin" update. Safe to run again.
+ALTER TABLE "board" ADD COLUMN IF NOT EXISTS "linkPassword" text;
+ALTER TABLE "board" ADD COLUMN IF NOT EXISTS "linkExpires" timestamp;
+ALTER TABLE "board" ADD COLUMN IF NOT EXISTS "webhook" text;
+CREATE TABLE IF NOT EXISTS "notification" (
+  "id" text PRIMARY KEY,
+  "email" text NOT NULL,
+  "boardId" text REFERENCES "board"("id") ON DELETE CASCADE,
+  "kind" text NOT NULL,
+  "actor" text NOT NULL,
+  "text" text NOT NULL,
+  "createdAt" timestamp NOT NULL DEFAULT now(),
+  "readAt" timestamp
+);
+CREATE INDEX IF NOT EXISTS "notification_email_idx" ON "notification" ("email", "createdAt");
+CREATE TABLE IF NOT EXISTS "activity" (
+  "id" text PRIMARY KEY,
+  "boardId" text NOT NULL REFERENCES "board"("id") ON DELETE CASCADE,
+  "actorId" text,
+  "actor" text NOT NULL,
+  "kind" text NOT NULL,
+  "text" text NOT NULL,
+  "createdAt" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "activity_board_idx" ON "activity" ("boardId", "createdAt");

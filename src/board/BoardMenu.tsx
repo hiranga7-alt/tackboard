@@ -48,6 +48,7 @@ type Props = {
   onDelete?: () => void;
   onDetails: () => void;
   onHistory?: () => void;
+  onActivity?: () => void;
   onCatchUp: () => void;
   onChecker: () => void;
 };
@@ -125,6 +126,7 @@ export function BoardMenu(p: Props) {
                   {p.onDuplicate && <Item label="Duplicate board" onClick={done(p.onDuplicate)} />}
                   <Item label="Catch up" onClick={done(p.onCatchUp)} />
                   {p.onHistory && <Item label="Version history" onClick={done(p.onHistory)} />}
+                  {p.onActivity && <Item label="Activity" onClick={done(p.onActivity)} />}
                   <Item label="Details" onClick={done(p.onDetails)} />
                   {!p.readonly && (
                     <>

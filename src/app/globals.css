@@ -464,3 +464,13 @@ mark.mention { background: #e7f0ff; color: #1c4ed8; border-radius: 4px; padding:
 .stamps { display: grid; grid-template-columns: repeat(6, 40px); gap: 4px; }
 .tb.on { background: var(--hov); }
 .chip-live.priv { background: #fff4e6; color: #7c4a03; } .chip-live.priv .muted { color: #9c6a2f; } .chip-live.priv .tb { color: #7c4a03; }
+.share-more summary { cursor: pointer; margin: 6px 0; } .share-more .row { margin: 6px 0; }
+.bell { position: relative; }
+.bell .ib { position: relative; }
+.bell .dot { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; background: #e5484d; color: #fff; font: 700 10px/16px system-ui; font-style: normal; text-align: center; padding: 0 3px; }
+.bell-pop { right: 0; left: auto; top: 46px; width: 340px; max-height: 70vh; overflow-y: auto; z-index: 30; padding: 6px; }
+.bell-pop .m-item { text-decoration: none; color: inherit; }
+.bell-pop .unread { background: #f1f6ff; }
+.activity { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.activity li { display: flex; gap: 10px; }
+.act-ic { width: 26px; height: 26px; border-radius: 13px; background: var(--hov); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 13px; }

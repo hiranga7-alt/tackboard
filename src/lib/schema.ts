@@ -46,8 +46,8 @@ export const verificationTokens = pgTable(
 
 /* ---------- App tables ---------- */
 
-export type LinkRole = "none" | "view" | "edit";
-export type MemberRole = "viewer" | "editor";
+export type LinkRole = "none" | "view" | "comment" | "edit";
+export type MemberRole = "viewer" | "commenter" | "editor";
 
 export const boards = pgTable("board", {
   id: text("id").primaryKey(),
@@ -59,6 +59,11 @@ export const boards = pgTable("board", {
   snapshot: jsonb("snapshot").$type<unknown[]>(),
   /** The owner's folder ("space") for this board. */
   space: text("space"),
+  /** Share-link protection: scrypt hash of a password, and when the link stops working. */
+  linkPassword: text("linkPassword"),
+  linkExpires: timestamp("linkExpires", { mode: "date" }),
+  /** Slack or Microsoft Teams incoming-webhook address for board updates. */
+  webhook: text("webhook"),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
 });
@@ -103,5 +108,28 @@ export const userTemplates = pgTable("user_template", {
   userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   items: jsonb("items").$type<unknown[]>().notNull(),
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+});
+
+/** Things a person should know about: mentions, invites, comments on their boards. */
+export const notifications = pgTable("notification", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  boardId: text("boardId").references(() => boards.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  actor: text("actor").notNull(),
+  text: text("text").notNull(),
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  readAt: timestamp("readAt", { mode: "date" }),
+});
+
+/** What happened on a board, newest first. */
+export const activity = pgTable("activity", {
+  id: text("id").primaryKey(),
+  boardId: text("boardId").notNull().references(() => boards.id, { onDelete: "cascade" }),
+  actorId: text("actorId"),
+  actor: text("actor").notNull(),
+  kind: text("kind").notNull(),
+  text: text("text").notNull(),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
 });

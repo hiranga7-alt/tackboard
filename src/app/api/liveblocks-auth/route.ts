@@ -26,7 +26,9 @@ export async function POST(req: Request) {
   const session = lb.prepareSession(user.id, {
     userInfo: { name: user.name, color: colorFor(user.id), avatar: user.image ?? undefined },
   });
-  session.allow(room!, canEdit(role) ? session.FULL_ACCESS : session.READ_ACCESS);
+  // editors write everything; commenters and viewers read the board and share their cursor
+  // (commenters' comments are written by /api/boards/[id]/comments after a permission check)
+  session.allow(room!, canEdit(role) ? ["*:write"] : ["room:read", "room:presence:write"]);
   const { status, body } = await session.authorize();
   return new Response(body, { status, headers: { "Content-Type": "application/json" } });
 }

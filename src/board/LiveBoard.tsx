@@ -8,6 +8,7 @@ import { deleteBoard, duplicateBoard, renameBoard } from "@/app/actions";
 import { createBoardWith, deleteTemplate, listBoards, listTemplates, saveTemplate } from "@/app/home-actions";
 import { blueprintBoards, markNew, touchOpened, type TemplateStore } from "./catalog";
 import type { FollowCtl } from "./Panels";
+import { Bell } from "@/home/Bell";
 import { BoardCanvas } from "./BoardCanvas";
 import type { BoardEngine } from "./engine";
 import { Icon } from "./icons";
@@ -30,12 +31,14 @@ type Props = {
   meId: string;
   info?: { owner?: string; created?: string; updated?: string };
   name: string;
-  role: "owner" | "editor" | "viewer";
+  role: "owner" | "editor" | "commenter" | "viewer";
   snapshot: Item[];
   me: string;
+  /** People who can be @mentioned (the owner and everyone the board is shared with). */
+  members?: { name: string; email?: string }[];
 };
 
-export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId, info }: Props) {
+export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId, info, members = [] }: Props) {
   const [store, setStore] = useState<LiveStore | null>(null);
   const storeRef = useRef<LiveStore | null>(null);
   storeRef.current = store;
@@ -46,7 +49,16 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
   const [share, setShare] = useState(false);
   const engRef = useRef<BoardEngine | null>(null);
   const roomRef = useRef<Room | null>(null);
-  const readonly = role === "viewer";
+  const readonly = role === "viewer" || role === "commenter";
+  const canComment = role !== "viewer";
+  // commenters' comments go through the server, one request at a time so they arrive in order
+  const commentWriter = useMemo(() => {
+    let q: Promise<unknown> = Promise.resolve();
+    const send = (body: object) =>
+      (q = q.then(() => fetch(`/api/boards/${boardId}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {})));
+    return { set: (items: Item[]) => void send({ set: items }), remove: (ids: string[]) => void send({ remove: ids }) };
+  }, [boardId]);
+  const notify = (body: object) => fetch(`/api/boards/${boardId}/notify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
   const router = useRouter();
   const uploader = useMemo(() => serverUploader(boardId), [boardId]);
   const history = useMemo<HistoryBridge>(
@@ -297,6 +309,16 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
         templates={templates}
         boards={nav}
         follow={follow}
+        canComment={canComment}
+        commentWriter={role === "commenter" ? commentWriter : undefined}
+        people={members}
+        onMention={(who, text) => void notify({ kind: "mention", emails: who.map((p) => p.email).filter(Boolean), text })}
+        onComment={(text) => void notify({ kind: "comment", text })}
+        activity={async () => {
+          const r = await fetch(`/api/boards/${boardId}/activity`);
+          if (!r.ok) throw new Error("Couldn't load activity");
+          return r.json();
+        }}
         onBlueprint={async (bp) => {
           const made = await blueprintBoards(bp);
           let first = "";
@@ -328,6 +350,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
         }
         right={
           <>
+            <Bell />
             {status !== "connected" && <span className="badge warn">{status === "reconnecting" ? "Reconnecting…" : "Offline"}</span>}
             <div className="avatars" aria-label={`${uniq.length} other people here`}>
               {uniq.slice(0, 5).map((p) => (

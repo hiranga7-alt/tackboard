@@ -25,8 +25,8 @@ import { FORMATS } from "./formats";
 
 const QUICK = ["#ffe066", "#ff9ec4", "#9fd3ff", "#a8e6a1", "ink"];
 import { Icon } from "./icons";
-import { CommentsPanel, type MentionHandler, type Person } from "./Comments";
-import { DataPanel, LayersPanel, MoreMenu, ReactPopover, TextDiagramModal, applyInventory, inventoryCsv } from "./Panels2";
+import { CommentsPanel, findMentions, type CommentHandler, type MentionHandler, type Person } from "./Comments";
+import { ActivityPanel, DataPanel, LayersPanel, MoreMenu, ReactPopover, TextDiagramModal, applyInventory, inventoryCsv } from "./Panels2";
 
 export type MiroReport = { imported: Record<string, number>; approximated: string[]; skipped: Record<string, number> };
 export type MiroImporter = (board: string, token: string, raw?: boolean) => Promise<{ name: string; items: Item[]; skipped: number; report?: MiroReport; raw?: unknown }>;
@@ -65,6 +65,13 @@ type Props = {
   /** People who can be @mentioned in comments, and what to do when someone is. */
   people?: Person[];
   onMention?: MentionHandler;
+  onComment?: CommentHandler;
+  /** May add comments (and reactions) even though the board is read-only. */
+  canComment?: boolean;
+  /** Writes comments for people who may only comment. */
+  commentWriter?: { set(items: Item[]): void; remove(ids: string[]): void };
+  /** Board activity (web). */
+  activity?: () => Promise<{ id: string; actor: string; kind: string; text: string; at: number }[]>;
   /** Following a presenter's view (live boards). */
   follow?: FollowCtl;
 };
@@ -72,7 +79,7 @@ export type BoardsNav = { list(): Promise<{ id: string; name: string; starred?: 
 
 type Modal = null | "help" | "file" | "miro" | "templates" | "report" | "engage" | "history" | "details" | "catchup" | "a11y" | "embed" | "code";
 
-export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader, templates, onBlueprint, boards, people = [], onMention, follow }: Props) {
+export function BoardCanvas({ store, readonly = false, name, onRename, left, right, onEngine, uploader, miroImport, me, ai, onNewBoard, onDuplicateBoard, onDeleteBoard, boardKey, meId, history, info, mediaUploader, templates, onBlueprint, boards, people = [], onMention, onComment, canComment, commentWriter, activity, follow }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const edRef = useRef<HTMLTextAreaElement>(null);
@@ -90,7 +97,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [shapesOpen, setShapesOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [pop, setPop] = useState<null | "react" | "more">(null);
-  const [side, setSide] = useState<null | "layers" | "data" | "comments">(null);
+  const [side, setSide] = useState<null | "layers" | "data" | "comments" | "activity">(null);
   const [focusComment, setFocusComment] = useState<string | null>(null);
   const [rev, setRev] = useState(0);
   const csvInput = useRef<HTMLInputElement>(null);
@@ -190,6 +197,15 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     e.onUI = setUi;
     if (me) e.me = me;
     e.meId = meId || me || "me";
+    if (readonly && canComment) {
+      e.commentOnly = true;
+      if (commentWriter) e.vstore.writer = commentWriter;
+    }
+    e.onComment = (c) => {
+      const who = findMentions(c.text ?? "", people);
+      if (who.length) onMention?.(who, c.text ?? "", c.id);
+      else onComment?.(c.text ?? "");
+    };
     e.mount();
     requestAnimationFrame(() => e.fit());
     setEng(e);
@@ -446,6 +462,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
             onDelete={readonly ? undefined : onDeleteBoard}
             onDetails={() => setModal("details")}
             onHistory={history && !readonly ? () => setModal("history") : undefined}
+            onActivity={activity ? () => setSide("activity") : undefined}
             onCatchUp={() => {
               const c = boardKey ? changesSince(boardKey, store.list()) : null;
               if (!c) return setToast("Nothing to catch up on yet: changes are tracked from your next visit.");
@@ -529,6 +546,23 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         </div>
       </header>
 
+      {readonly && canComment && eng && (
+        <nav className="rail" aria-label="Tools">
+          <div className="panel tools">
+            {(
+              [
+                ["select", "Select (V)", "select"],
+                ["hand", "Move the view (H)", "hand"],
+                ["comment", "Comment (K)", "comment"],
+              ] as const
+            ).map(([t, label, icon]) => (
+              <button key={t} className="ib" aria-pressed={ui?.tool === t} title={label} aria-label={label} onClick={() => eng.setTool(t)}>
+                <Icon name={icon} />
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
       {!readonly && (
         <Toolbar
           eng={eng}
@@ -855,8 +889,9 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         />
       )}
       {side === "comments" && eng && (
-        <CommentsPanel eng={eng} me={me || "Me"} people={people} onMention={onMention} focusId={focusComment} rev={rev} readonly={readonly} onClose={() => setSide(null)} />
+        <CommentsPanel eng={eng} me={me || "Me"} people={people} onMention={onMention} onComment={onComment} focusId={focusComment} rev={rev} readonly={readonly && !canComment} onClose={() => setSide(null)} />
       )}
+      {side === "activity" && activity && <ActivityPanel load={activity} onClose={() => setSide(null)} />}
       {side === "layers" && eng && <LayersPanel eng={eng} rev={rev} onClose={() => setSide(null)} />}
       {side === "data" && eng && ui?.oneId && eng.base.get(ui.oneId) && <DataPanel eng={eng} item={eng.base.get(ui.oneId)!} readonly={readonly} onClose={() => setSide(null)} />}
       <input

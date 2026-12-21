@@ -8,6 +8,6 @@ export type HomeBoard = {
   starred: boolean;
   space: string;
   status?: string;
-  role?: "owner" | "editor" | "viewer";
+  role?: "owner" | "editor" | "commenter" | "viewer";
   owner?: string;
 };

@@ -634,7 +634,7 @@ function BoardRow({ b, opened, ...rp }: RowProps & { b: HomeBoard; opened?: numb
       </td>
       <td className="muted">{opened ? ago(opened) : "—"}</td>
       <td className="muted">{ago(Date.parse(b.updatedAt))}</td>
-      <td className="muted">{owner ? "You" : `${b.owner || "Someone"} · ${b.role === "editor" ? "can edit" : "can view"}`}</td>
+      <td className="muted">{owner ? "You" : `${b.owner || "Someone"} · ${b.role === "editor" ? "can edit" : b.role === "commenter" ? "can comment" : "can view"}`}</td>
       <td className="acts">
         <button className={"star" + (b.starred ? " on" : "")} aria-pressed={b.starred} aria-label={b.starred ? `Unstar ${b.name}` : `Star ${b.name}`} title={b.starred ? "Unstar" : "Star"} onClick={a.star}>
           ★

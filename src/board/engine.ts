@@ -84,6 +84,8 @@ export class BoardEngine {
   prefs = { wheel: "auto" as "auto" | "zoom" | "pan", snap: true, gridSnap: false, singleKeys: true, precise: false, colorNames: false };
   /** Stable id of this person, for votes. */
   private _me = "me";
+  /** Read-only, except that comments (and reactions) can be added: they go through vstore.writer. */
+  commentOnly = false;
   get meId() {
     return this._me;
   }
@@ -912,7 +914,7 @@ export class BoardEngine {
   /* ================= public actions ================= */
 
   setTool(t: Tool) {
-    if (this.readonly && t !== "select" && t !== "hand" && t !== "laser") return;
+    if (this.readonly && t !== "select" && t !== "hand" && t !== "laser" && !(this.commentOnly && t === "comment")) return;
     if (this.tool === "laser" && t !== "laser") this.onLaser?.(null);
     this.commitEdit();
     this.tool = t;
@@ -1391,7 +1393,7 @@ export class BoardEngine {
   /* ================= text editing ================= */
 
   edit(it: Item | undefined) {
-    if (!it || this.readonly || !TEXT_TYPES.has(it.type)) return;
+    if (!it || (this.readonly && !(this.commentOnly && it.type === "comment")) || !TEXT_TYPES.has(it.type)) return;
     if (it.type === "table") {
       const c = this.cell?.id === it.id ? this.cell : { r: 0, c: 0 };
       return this.editCell(it, c.r, c.c);
@@ -1501,10 +1503,15 @@ export class BoardEngine {
       if ((it.type === "text" || it.type === "comment") && empty) {
         this.store.remove([it.id]);
         this.sel.delete(it.id);
-      } else if (this.ed.value !== (it.text ?? "")) this.store.set([{ ...it, text: this.ed.value, rich: undefined }]);
+      } else if (this.ed.value !== (it.text ?? "")) {
+        this.store.set([{ ...it, text: this.ed.value, rich: undefined }]);
+        if (it.type === "comment" && !it.text) this.onComment?.({ ...it, text: this.ed.value });
+      }
     }
     this.redraw();
   }
+  /** Called when a new comment is written on the board. */
+  onComment?: (it: Item) => void;
 
   /* ================= pointer ================= */
 
@@ -1564,7 +1571,7 @@ export class BoardEngine {
       return this.redraw();
     }
     if (this.tool === "laser") return;
-    if (this.readonly) return;
+    if (this.readonly && !(this.commentOnly && this.tool === "comment")) return;
     switch (this.tool) {
       case "pen":
       case "highlighter":

@@ -6,6 +6,7 @@ import type { Item } from "./types";
 
 export type Person = { name: string; email?: string };
 export type MentionHandler = (who: Person[], text: string, commentId: string) => void;
+export type CommentHandler = (text: string) => void;
 
 const when = (t?: number) => {
   if (!t) return "";
@@ -23,7 +24,7 @@ export function findMentions(text: string, people: Person[]) {
 }
 
 /** All comment threads on the board: reply, mention people, resolve, jump to each. */
-export function CommentsPanel({ eng, me, people, onMention, onClose, focusId, rev, readonly }: { eng: BoardEngine; me: string; people: Person[]; onMention?: MentionHandler; onClose: () => void; focusId: string | null; rev: number; readonly?: boolean }) {
+export function CommentsPanel({ eng, me, people, onMention, onComment, onClose, focusId, rev, readonly }: { eng: BoardEngine; me: string; people: Person[]; onMention?: MentionHandler; onComment?: CommentHandler; onClose: () => void; focusId: string | null; rev: number; readonly?: boolean }) {
   const [filter, setFilter] = useState<"open" | "resolved" | "all">("open");
   const [open, setOpen] = useState<string | null>(focusId);
   useEffect(() => {
@@ -60,16 +61,16 @@ export function CommentsPanel({ eng, me, people, onMention, onClose, focusId, re
       {!shown.length && <p className="muted small">{filter === "open" ? "No open comments. Press C, then click the board to add one." : "Nothing here."}</p>}
       <ul className="threads">
         {shown.map((c) => (
-          <Thread key={c.id} c={c} eng={eng} me={me} people={people} onMention={onMention} expanded={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} readonly={readonly} />
+          <Thread key={c.id} c={c} eng={eng} me={me} people={people} onMention={onMention} onComment={onComment} expanded={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} readonly={readonly} />
         ))}
       </ul>
     </aside>
   );
 }
 
-function Thread({ c, eng, me, people, onMention, expanded, onToggle, readonly }: { c: Item; eng: BoardEngine; me: string; people: Person[]; onMention?: MentionHandler; expanded: boolean; onToggle: () => void; readonly?: boolean }) {
+function Thread({ c, eng, me, people, onMention, onComment, expanded, onToggle, readonly }: { c: Item; eng: BoardEngine; me: string; people: Person[]; onMention?: MentionHandler; onComment?: CommentHandler; expanded: boolean; onToggle: () => void; readonly?: boolean }) {
   const [text, setText] = useState("");
-  const update = (patch: Partial<Item>) => eng.base.set([{ ...eng.base.get(c.id)!, ...patch }]);
+  const update = (patch: Partial<Item>) => eng.store.set([{ ...eng.base.get(c.id)!, ...patch }]);
   const n = c.replies?.length ?? 0;
   return (
     <li className={"thread" + (c.resolved ? " resolved" : "") + (expanded ? " open" : "")}>
@@ -109,6 +110,7 @@ function Thread({ c, eng, me, people, onMention, expanded, onToggle, readonly }:
                   update({ replies: [...(cur.replies ?? []), { by: me, at: Date.now(), text: t }], resolved: undefined });
                   const who = findMentions(t, people);
                   if (who.length) onMention?.(who, t, c.id);
+                  else onComment?.(t);
                   setText("");
                 }}
               />
@@ -117,7 +119,7 @@ function Thread({ c, eng, me, people, onMention, expanded, onToggle, readonly }:
                   {c.resolved ? "Reopen" : "✓ Resolve"}
                 </button>
                 <span className="sp" />
-                <button className="tb" onClick={() => eng.base.remove([c.id])}>
+                <button className="tb" onClick={() => eng.store.remove([c.id])}>
                   Delete thread
                 </button>
               </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { serverUploader } from "@/board/images";
+import { Bell } from "@/home/Bell";
 import { Home, type HomeBackend } from "@/home/Home";
 import { signOutAction } from "../actions";
 import { createBoardWith, deleteTemplate, listBoards, listTemplates, moveBoard, removeBoard, saveTemplate, setBoardContent, starBoard } from "../home-actions";
@@ -37,9 +38,12 @@ export function WebHome({ user }: { user: { name?: string | null; email?: string
       uploader: serverUploader(""),
       templates: { list: () => listTemplates(), save: (n, items) => saveTemplate(n, items), remove: (id) => deleteTemplate(id) },
       actions: (
+        <>
+          <Bell />
         <form action={signOutAction}>
           <button className="btn">Sign out</button>
         </form>
+        </>
       ),
     }),
     [user, ai],

@@ -392,3 +392,42 @@ function useOutside(onClose: () => void) {
 }
 
 export { Icon };
+
+/* ---------------- activity ---------------- */
+type Act = { id: string; actor: string; kind: string; text: string; at: number };
+const ICON: Record<string, string> = { edit: "✏️", comment: "💬", mention: "@", share: "👥", version: "🕘" };
+export function ActivityPanel({ load, onClose }: { load: () => Promise<Act[]>; onClose: () => void }) {
+  const [rows, setRows] = useState<Act[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    load().then(setRows, (e) => setErr((e as Error).message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <aside className="side-panel panel" aria-label="Activity">
+      <div className="sp-head">
+        <h2>Activity</h2>
+        <button className="ib sm" onClick={onClose} aria-label="Close activity">
+          ✕
+        </button>
+      </div>
+      {err && <p className="err">{err}</p>}
+      {!rows && !err && <p className="muted small">Loading…</p>}
+      {rows && !rows.length && <p className="muted small">Nothing yet. Edits, comments, mentions and sharing show up here.</p>}
+      <ul className="activity">
+        {rows?.map((r) => (
+          <li key={r.id}>
+            <span className="act-ic" aria-hidden>
+              {ICON[r.kind] ?? "•"}
+            </span>
+            <span>
+              <b>{r.actor}</b> {r.text}
+              <br />
+              <small className="muted">{new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
