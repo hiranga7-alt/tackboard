@@ -8,6 +8,7 @@ import { deleteBoard, duplicateBoard, renameBoard } from "@/app/actions";
 import { createBoardWith, deleteTemplate, listBoards, listTemplates, saveTemplate } from "@/app/home-actions";
 import { blueprintBoards, markNew, touchOpened, type TemplateStore } from "./catalog";
 import type { FollowCtl } from "./Panels";
+import { CallDock } from "./Call";
 import { Bell } from "@/home/Bell";
 import { BoardCanvas } from "./BoardCanvas";
 import type { BoardEngine } from "./engine";
@@ -47,6 +48,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
   const [people, setPeople] = useState<OtherUser[]>([]);
   const [name, setName] = useState(initialName);
   const [share, setShare] = useState(false);
+  const [roomState, setRoomState] = useState<Room | null>(null);
   const engRef = useRef<BoardEngine | null>(null);
   const roomRef = useRef<Room | null>(null);
   const readonly = role === "viewer" || role === "commenter";
@@ -100,6 +102,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
       initialStorage: { items: new LiveMap(snapshot.map((i) => [i.id, i as unknown as JsonObject])), meta: new LiveObject({}) } as never,
     } as never) as unknown as { room: Room; leave: () => void };
     roomRef.current = room;
+    setRoomState(room);
     let alive = true;
 
     room
@@ -368,6 +371,7 @@ export function LiveBoard({ boardId, name: initialName, role, snapshot, me, meId
           </>
         }
       />
+      {roomState && store && <CallDock room={roomState} />}
       {share && <ShareDialog boardId={boardId} onClose={() => setShare(false)} />}
     </>
   );

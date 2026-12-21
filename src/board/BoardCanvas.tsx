@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BoardEngine, type UIState } from "./engine";
-import { exportBoard } from "./export";
+import { exportBoard, type ExportFormat } from "./export";
 import { sanitize } from "./draw";
 import { growTextBoxes } from "./text";
 import { download } from "./export";
@@ -13,7 +13,7 @@ import { Toolbar } from "./Toolbar";
 import { SHAPES, type Item, type ShapeKind } from "./types";
 import { ColorPicker } from "./ColorPicker";
 import { AiBar, AiPanel, Sparkle, type AiBridge } from "./AiPanel";
-import { BoardsSidebar, EmbedModal } from "./Extras";
+import { BoardsSidebar, EmbedModal, LivePreview, livePreviewUrl } from "./Extras";
 import { TemplateGallery } from "./TemplateGallery";
 import { loadIcons, ShapesPanel } from "./ShapesPanel";
 import { BoardMenu, DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./BoardMenu";
@@ -99,6 +99,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
   const [pop, setPop] = useState<null | "react" | "more">(null);
   const [side, setSide] = useState<null | "layers" | "data" | "comments" | "activity">(null);
   const [focusComment, setFocusComment] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [rev, setRev] = useState(0);
   const csvInput = useRef<HTMLInputElement>(null);
   // panels and the comment count refresh shortly after the board changes (not on every drag frame)
@@ -340,7 +341,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
     setCtxPos({ left: Math.max(70, Math.min(W - cw - 12, r.x + r.w / 2 - cw / 2)), top: Math.max(70, Math.min(H - ch - 70, top)) });
   }, [ui]);
 
-  const doExport = async (f: "png" | "jpg" | "pdf" | "json", selection: boolean) => {
+  const doExport = async (f: ExportFormat, selection: boolean) => {
     if (!eng) return;
     setMenu(false);
     const view = eng.store;
@@ -403,7 +404,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
         { id: "grid-none", label: "Grid: none", group: "View", run: () => eng.setMeta({ grid: "none" }) },
         { id: "snap", label: `${prefs.snap ? "Turn off" : "Turn on"} smart guides`, group: "Preferences", run: () => setPrefs({ ...prefs, snap: !prefs.snap }) },
         { id: "gridsnap", label: `${prefs.gridSnap ? "Turn off" : "Turn on"} snap to grid`, group: "Preferences", run: () => setPrefs({ ...prefs, gridSnap: !prefs.gridSnap }) },
-        ...(["png", "jpg", "pdf", "json"] as const).map((f) => ({ id: `exp-${f}`, label: `Export as ${f === "json" ? "board file (.json)" : f.toUpperCase()}`, group: "Board", run: () => doExport(f, false) })),
+        ...(["png", "jpg", "pdf", "svg", "vsdx", "frames-pdf", "frames-png", "json"] as const).map((f) => ({ id: `exp-${f}`, label: `Export as ${f === "json" ? "board file (.json)" : f === "vsdx" ? "Visio drawing (.vsdx)" : f === "frames-pdf" ? "PDF, one page per frame" : f === "frames-png" ? "PNG images, one per frame (.zip)" : f.toUpperCase()}`, group: "Board", run: () => doExport(f, false) })),
         ...(onNewBoard ? [{ id: "new", label: "New board", group: "Board", run: onNewBoard }] : []),
         ...(onDuplicateBoard ? [{ id: "dup", label: "Duplicate board", group: "Board", run: onDuplicateBoard }] : []),
         { id: "help", label: "Keyboard shortcuts", group: "Help", k: "?", run: () => setModal("help") },
@@ -509,6 +510,10 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
                 <button onClick={() => doExport("png", false)}>PNG image</button>
                 <button onClick={() => doExport("jpg", false)}>JPG image</button>
                 <button onClick={() => doExport("pdf", false)}>PDF document</button>
+                <button onClick={() => doExport("svg", false)}>SVG (sharp at any size)</button>
+                <button onClick={() => doExport("vsdx", false)}>Visio drawing (.vsdx)</button>
+                <button onClick={() => doExport("frames-pdf", false)}>Frames as PDF pages</button>
+                <button onClick={() => doExport("frames-png", false)}>Frames as PNG images (.zip)</button>
                 <button onClick={() => doExport("json", false)}>Board file (.json)</button>
                 <button
                   onClick={() => {
@@ -525,6 +530,8 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
                     <button onClick={() => doExport("png", true)}>PNG image</button>
                     <button onClick={() => doExport("jpg", true)}>JPG image</button>
                     <button onClick={() => doExport("pdf", true)}>PDF document</button>
+                    <button onClick={() => doExport("svg", true)}>SVG</button>
+                    <button onClick={() => doExport("vsdx", true)}>Visio drawing (.vsdx)</button>
                   </>
                 )}
                 {!readonly && (
@@ -839,6 +846,11 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           <button className="ib sm" aria-pressed={!!ui?.locked} title={ui?.locked ? "Unlock (Ctrl+Shift+L)" : "Lock (Ctrl+Shift+L)"} aria-label={ui?.locked ? "Unlock" : "Lock"} onClick={() => eng?.setLock(!ui?.locked)}>
             {ui?.locked ? "🔒" : "🔓"}
           </button>
+          {ui?.oneId && livePreviewUrl(eng?.base.get(ui.oneId)?.link) && (
+            <button className="tb" title="Open a live view of this file or video" onClick={() => setPreview(eng!.base.get(ui.oneId!)!.link!)}>
+              ▶ Preview
+            </button>
+          )}
           {ui?.oneId && types.length === 1 && types[0] === "comment" && (
             <button
               className="tb"
@@ -911,6 +923,7 @@ export function BoardCanvas({ store, readonly = false, name, onRename, left, rig
           }
         }}
       />
+      {preview && <LivePreview link={preview} onClose={() => setPreview(null)} />}
       {modal === "code" && (
         <TextDiagramModal
           Modal={Modal}

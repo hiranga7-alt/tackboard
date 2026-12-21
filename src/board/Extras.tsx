@@ -116,3 +116,55 @@ export function BoardsSidebar({ nav, current, onClose }: { nav: BoardsNav; curre
     </aside>
   );
 }
+
+/** The embeddable address for links that offer a live viewer (Figma, Google files, video), else null. */
+export function livePreviewUrl(link: string | undefined): { url: string; kind: string } | null {
+  if (!link || !/^https:\/\//.test(link)) return null;
+  let u: URL;
+  try {
+    u = new URL(link);
+  } catch {
+    return null;
+  }
+  const h = u.hostname.replace(/^www\./, "");
+  let m: RegExpMatchArray | null;
+  if ((m = link.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) return { url: `https://www.youtube-nocookie.com/embed/${m[1]}`, kind: "YouTube" };
+  if (h === "vimeo.com" && (m = u.pathname.match(/^\/(\d+)/))) return { url: `https://player.vimeo.com/video/${m[1]}`, kind: "Vimeo" };
+  if (h === "loom.com" && (m = u.pathname.match(/^\/(?:share|embed)\/([\w]+)/))) return { url: `https://www.loom.com/embed/${m[1]}`, kind: "Loom" };
+  if (/(^|\.)figma\.com$/.test(h) && /^\/(file|design|proto|board|slides|deck)\//.test(u.pathname)) return { url: `https://www.figma.com/embed?embed_host=tackboard&url=${encodeURIComponent(link)}`, kind: "Figma" };
+  if (h === "docs.google.com" && (m = u.pathname.match(/^\/(document|spreadsheets|presentation|forms)\/d\/([\w-]+)/)))
+    return { url: `https://docs.google.com/${m[1]}/d/${m[2]}/${m[1] === "presentation" ? "embed" : m[1] === "forms" ? "viewform?embedded=true" : "preview"}`, kind: "Google " + ({ document: "Docs", spreadsheets: "Sheets", presentation: "Slides", forms: "Forms" } as Record<string, string>)[m[1]] };
+  if (h === "drive.google.com" && (m = u.pathname.match(/^\/file\/d\/([\w-]+)/))) return { url: `https://drive.google.com/file/d/${m[1]}/preview`, kind: "Google Drive" };
+  if (h === "miro.com" && (m = u.pathname.match(/^\/app\/board\/([\w=-]+)/))) return { url: `https://miro.com/app/live-embed/${m[1]}/`, kind: "Miro" };
+  if (/(^|\.)sharepoint\.com$|onedrive\.live\.com$/.test(h)) return { url: link.includes("embed") ? link : link + (link.includes("?") ? "&" : "?") + "action=embedview", kind: "Microsoft 365" };
+  return null;
+}
+
+/** A live viewer for an embedded link, over the board. */
+export function LivePreview({ link, onClose }: { link: string; onClose: () => void }) {
+  const p = livePreviewUrl(link);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, [onClose]);
+  if (!p) return null;
+  return (
+    <div className="ov" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="box panel live-preview" role="dialog" aria-label={`${p.kind} preview`}>
+        <div className="row">
+          <b>{p.kind}</b>
+          <span className="sp" />
+          <a className="btn" href={link} target="_blank" rel="noopener noreferrer">
+            Open in new tab
+          </a>
+          <button className="btn" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <iframe src={p.url} title={`${p.kind} preview`} allow="fullscreen; clipboard-write; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
+        <p className="muted small">If it stays blank, the file isn&rsquo;t shared for viewing or you need to sign in to {p.kind}: use &ldquo;Open in new tab&rdquo;.</p>
+      </div>
+    </div>
+  );
+}

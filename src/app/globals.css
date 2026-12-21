@@ -474,3 +474,18 @@ mark.mention { background: #e7f0ff; color: #1c4ed8; border-radius: 4px; padding:
 .activity { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .activity li { display: flex; gap: 10px; }
 .act-ic { width: 26px; height: 26px; border-radius: 13px; background: var(--hov); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 13px; }
+.live-preview { width: min(1200px, 96vw); height: min(820px, 92vh); display: flex; flex-direction: column; gap: 8px; }
+.live-preview .row { display: flex; align-items: center; gap: 8px; }
+.live-preview iframe { flex: 1; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+/* ---------- calls ---------- */
+.call-dock { position: fixed; left: 80px; bottom: 12px; z-index: 9; display: flex; align-items: center; gap: 4px; padding: 4px; }
+.call-dock.in-call { flex-direction: column; align-items: stretch; padding: 8px; gap: 8px; max-width: min(560px, calc(100vw - 100px)); }
+.call-dock .row { display: flex; align-items: center; gap: 6px; }
+.tiles { display: flex; gap: 6px; overflow-x: auto; }
+.tile { position: relative; margin: 0; width: 150px; height: 96px; border-radius: 8px; overflow: hidden; background: #1d1d1f; flex: none; }
+.tile video { width: 100%; height: 100%; object-fit: cover; }
+.tile.self video { transform: scaleX(-1); }
+.tile-av { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 34px; font-weight: 700; }
+.tile figcaption { position: absolute; left: 6px; bottom: 4px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; }
+.ib.off { background: #ffe3e3; }
+.btn.danger { background: #e5484d; color: #fff; border-color: #e5484d; }

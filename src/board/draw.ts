@@ -462,7 +462,10 @@ export async function loadImages(items: Item[]) {
 /* ================= icons & tables ================= */
 
 const pathCache = new Map<string, Path2D>();
+const RealPath2D = typeof Path2D === "undefined" ? null : Path2D;
 function iconPath(d: string) {
+  // while exporting SVG, Path2D is swapped for a recording version: don't use (or fill) the cache
+  if (Path2D !== RealPath2D) return new Path2D(d);
   let p = pathCache.get(d);
   if (!p) {
     p = new Path2D(d);
