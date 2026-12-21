@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 /* ---------- Auth.js tables (shape required by @auth/drizzle-adapter) ---------- */
 
@@ -8,6 +8,9 @@ export const users = pgTable("user", {
   email: text("email").unique(),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
+  /** Set by an admin to block sign-in. */
+  disabled: boolean("disabled"),
+  createdAt: timestamp("createdAt", { mode: "date" }).defaultNow(),
 });
 
 export const accounts = pgTable(
@@ -64,6 +67,8 @@ export const boards = pgTable("board", {
   linkExpires: timestamp("linkExpires", { mode: "date" }),
   /** Slack or Microsoft Teams incoming-webhook address for board updates. */
   webhook: text("webhook"),
+  /** For boards uploaded from the desktop app: the desktop board's id, so later syncs update this board. */
+  syncId: text("syncId"),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
 });
@@ -132,4 +137,14 @@ export const activity = pgTable("activity", {
   kind: text("kind").notNull(),
   text: text("text").notNull(),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+});
+
+/** Personal access tokens (for the desktop app's sync). Only a hash of each token is stored. */
+export const apiTokens = pgTable("api_token", {
+  id: text("id").primaryKey(),
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  hash: text("hash").notNull().unique(),
+  createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  lastUsedAt: timestamp("lastUsedAt", { mode: "date" }),
 });

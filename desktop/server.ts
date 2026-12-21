@@ -13,6 +13,7 @@ import path from "node:path";
 import { importMiroBoard, MiroError } from "../src/lib/miro";
 import { AiError, DEFAULT_MODELS, runAgent, type Provider } from "../src/lib/ai";
 import { ASSETS } from "./assets.gen";
+import { backup, exportAll, listBackups, pullBoard, pushBoard, remoteBoards, restore, type Paths } from "./backup";
 
 const VERSION = "1.0.0";
 const BASE_PORT = Number(process.env.TACKBOARD_PORT) || 7420;
@@ -30,7 +31,9 @@ const IMAGES = path.join(DATA, "images");
 const TRASH = path.join(DATA, "trash");
 const VERSIONS = path.join(DATA, "versions");
 const TEMPLATES = path.join(DATA, "templates");
-for (const d of [BOARDS, IMAGES, TRASH, VERSIONS, TEMPLATES]) fss.mkdirSync(d, { recursive: true });
+const BACKUPS = path.join(DATA, "backups");
+for (const d of [BOARDS, IMAGES, TRASH, VERSIONS, TEMPLATES, BACKUPS]) fss.mkdirSync(d, { recursive: true });
+const PATHS: Paths = { DATA, BOARDS, IMAGES, TEMPLATES, BACKUPS };
 
 function log(...a: unknown[]) {
   const line = `[${new Date().toISOString()}] ${a.map(String).join(" ")}`;
@@ -85,7 +88,7 @@ async function saveImage(buf: ArrayBuffer | Buffer, type: string) {
 
 /* ---------------- AI settings (stored only on this computer) ---------------- */
 
-type Config = { claudeKey?: string; openaiKey?: string; claudeModel?: string; openaiModel?: string };
+type Config = { claudeKey?: string; openaiKey?: string; claudeModel?: string; openaiModel?: string; syncUrl?: string; syncToken?: string };
 const CONFIG = path.join(DATA, "config.json");
 async function readConfig(): Promise<Config> {
   try {
@@ -270,6 +273,81 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       return send(res, 200, { ok: true });
     }
 
+    /* ---- backups, export everything, restore ---- */
+    if (p === "/api/backups" && req.method === "GET") return send(res, 200, { dir: BACKUPS, list: await listBackups(PATHS) });
+    if (p === "/api/backups" && req.method === "POST") {
+      const name = await backup(PATHS, true);
+      log("Backup made:", name);
+      return send(res, 200, { name });
+    }
+    if (p === "/api/open-backups" && req.method === "POST") {
+      openInOS(BACKUPS);
+      return send(res, 200, { ok: true });
+    }
+    if (p === "/api/export-all" && req.method === "GET") return exportAll(PATHS, res);
+    if (p === "/api/restore" && req.method === "POST") {
+      const buf = await readBody(req, 2_000_000_000);
+      const r = await restore(PATHS, new Uint8Array(buf), () => newId());
+      log("Restored", JSON.stringify(r));
+      return send(res, 200, r);
+    }
+
+    /* ---- sync with a Tackboard website ---- */
+    if (p === "/api/sync/settings" && req.method === "GET") {
+      const c = await readConfig();
+      return send(res, 200, { url: c.syncUrl ?? "", hasToken: !!c.syncToken });
+    }
+    if (p === "/api/sync/settings" && req.method === "POST") {
+      const body = await readJson(req);
+      const c = await readConfig();
+      if (typeof body.url === "string") {
+        const u = body.url.trim().replace(/\/+$/, "");
+        if (u && !/^https:\/\/[^\s/]+/.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)) return send(res, 400, "Use the website's https:// address.");
+        c.syncUrl = u || undefined;
+      }
+      if (typeof body.token === "string") c.syncToken = body.token.trim() || undefined;
+      await writeConfig(c);
+      return send(res, 200, { url: c.syncUrl ?? "", hasToken: !!c.syncToken });
+    }
+    if (p === "/api/sync/remote" && req.method === "GET") {
+      const c = await readConfig();
+      return send(res, 200, await remoteBoards({ url: c.syncUrl, token: c.syncToken }));
+    }
+    if (p === "/api/sync/push" && req.method === "POST") {
+      const body = await readJson(req);
+      const c = await readConfig();
+      const cfg = { url: c.syncUrl, token: c.syncToken };
+      const ids: string[] = Array.isArray(body.ids) && body.ids.length ? body.ids : (await listBoards()).map((b) => b.id);
+      const done = [];
+      for (const id of ids) {
+        const b = await readBoard(String(id));
+        if (!b) continue;
+        const r = await pushBoard(PATHS, cfg, b as never);
+        (b as Board & { remote?: object }).remote = { id: r.id, url: r.url, at: new Date().toISOString() };
+        await writeBoard(b);
+        done.push({ id: b.id, name: b.name, url: r.url, skipped: r.skipped });
+      }
+      log("Uploaded", done.length, "board(s) to", c.syncUrl);
+      return send(res, 200, done);
+    }
+    if (p === "/api/sync/pull" && req.method === "POST") {
+      const body = await readJson(req);
+      const c = await readConfig();
+      const r = await pullBoard({ url: c.syncUrl, token: c.syncToken }, String(body.id ?? ""));
+      // a board downloaded before is updated; otherwise a new one is made
+      let local: Board | null = null;
+      for (const s2 of await listBoards()) {
+        const b = await readBoard(s2.id);
+        if ((b as Board & { remote?: { id: string } })?.remote?.id === r.id) local = b;
+      }
+      const now = new Date().toISOString();
+      const b: Board = local ? { ...local, name: r.name, items: r.items, updatedAt: now } : { id: newId(), name: r.name, items: r.items, createdAt: now, updatedAt: now, space: "From web" };
+      (b as Board & { remote?: object }).remote = { id: r.id, url: `${(c.syncUrl ?? "").replace(/\/+$/, "")}/b/${r.id}`, at: now };
+      if (local) await saveVersion(local, "Before download from web");
+      await writeBoard(b);
+      return send(res, 200, { id: b.id, updated: !!local });
+    }
+
     if (p === "/api/upload" && req.method === "POST") {
       const type = (req.headers["content-type"] || "").split(";")[0];
       if (!IMG_EXT[type]) return send(res, 415, "Only images (PNG, JPG, WebP, GIF, SVG) or videos (WebM, MP4)");
@@ -368,7 +446,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return send(res, 404, "Not found");
   } catch (e) {
     log("Error", req.method, p, e);
-    return send(res, (e as Error).message === "too large" ? 413 : 500, "Something went wrong");
+    // sync and backup errors are written for people; pass them on
+    const msg = (e as Error).message || "";
+    if (p.startsWith("/api/sync/") || p === "/api/restore" || p === "/api/backups") return send(res, msg === "too large" ? 413 : 502, msg === "too large" ? "That file is too large." : /fetch failed|ECONNREFUSED|ENOTFOUND|timeout/i.test(msg) ? "Couldn't reach the website. Check the address and your internet connection." : msg);
+    return send(res, msg === "too large" ? 413 : 500, "Something went wrong");
   }
 }
 
@@ -398,6 +479,10 @@ async function main() {
   }
   const server = http.createServer((req, res) => void handle(req, res));
   for (port = BASE_PORT; port < BASE_PORT + 30; port++) if (await listen(server, port)) break;
+  // a backup a day (kept for 14 days), checked shortly after start and every few hours
+  const daily = () => backup(PATHS).then((n) => n && log("Daily backup:", n), (e) => log("Backup failed:", e));
+  setTimeout(daily, 20_000);
+  setInterval(daily, 4 * 3600_000).unref?.();
   const url = `http://127.0.0.1:${port}/`;
   log(`Tackboard ${VERSION} running at ${url}`);
   log(`Boards are saved in ${DATA}`);

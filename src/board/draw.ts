@@ -963,10 +963,22 @@ function drawItemInner(ctx: CanvasRenderingContext2D, it: Item, get: Getter, t: 
       ctx.lineWidth = it.sw || 3;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.stroke();
+      if (it.pr && it.pr.length === pts.length) {
+        // pen pressure: each segment as wide as the pressure at its ends
+        const base = it.sw || 3;
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineWidth = base * (0.35 + 1.3 * ((it.pr[i - 1] + it.pr[i]) / 2));
+          ctx.beginPath();
+          ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+          ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
       break;
     }
@@ -1168,6 +1180,7 @@ export function sanitize(list: unknown): Item[] {
         o.cw = Array.isArray(i.cw) && i.cw.length === n ? i.cw.map((v: unknown) => Math.max(0.1, num(v, 1))) : Array(n).fill(1);
         o.fs = Math.min(60, Math.max(8, num(i.fs, 14)));
       }
+      if (type === "path" && Array.isArray(i.pr) && Array.isArray(i.pts) && i.pr.length === i.pts.length) o.pr = i.pr.slice(0, 20000).map((v: unknown) => Math.max(0, Math.min(1, num(v, 0.5))));
       if (type === "path") {
         o.pts = (Array.isArray(i.pts) ? i.pts : []).slice(0, 20000).map((p: unknown) => {
           const a = p as number[];

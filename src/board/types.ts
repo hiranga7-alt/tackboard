@@ -51,6 +51,8 @@ export interface Item {
   op?: number;
   /** Pen strokes: points relative to (x, y) at the original size w0 × h0. */
   pts?: [number, number][];
+  /** pen pressure (0–1) for each point of a drawing, when drawn with a stylus */
+  pr?: number[];
   w0?: number;
   h0?: number;
   /** Connectors */

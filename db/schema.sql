@@ -113,3 +113,15 @@ CREATE TABLE IF NOT EXISTS "activity" (
   "createdAt" timestamp NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS "activity_board_idx" ON "activity" ("boardId", "createdAt");
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "disabled" boolean;
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "createdAt" timestamp DEFAULT now();
+ALTER TABLE "board" ADD COLUMN IF NOT EXISTS "syncId" text;
+CREATE INDEX IF NOT EXISTS "board_sync_idx" ON "board" ("ownerId", "syncId");
+CREATE TABLE IF NOT EXISTS "api_token" (
+  "id" text PRIMARY KEY,
+  "userId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  "name" text NOT NULL,
+  "hash" text NOT NULL UNIQUE,
+  "createdAt" timestamp NOT NULL DEFAULT now(),
+  "lastUsedAt" timestamp
+);

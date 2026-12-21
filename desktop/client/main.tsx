@@ -8,6 +8,7 @@ import { sanitize } from "@/board/draw";
 import { blueprintBoards, markNew, touchOpened, type Blueprint, type TemplateStore } from "@/board/catalog";
 import type { BoardsNav } from "@/board/BoardCanvas";
 import { Home, type HomeBackend } from "@/home/Home";
+import { SyncPanel } from "./SyncPanel";
 import type { HomeBoard } from "@/home/types";
 import type { Uploader } from "@/board/images";
 import type { AiBridge } from "@/board/AiPanel";
@@ -104,6 +105,8 @@ async function makeBlueprint(bp: Blueprint) {
 
 function DesktopHome({ onQuit }: { onQuit: () => void }) {
   const [ai, setAi] = useState(false);
+  const [sync, setSync] = useState(false);
+  const [homeKey, setHomeKey] = useState(0);
   useEffect(() => {
     document.title = "Tackboard";
     api<{ providers: string[] }>("/api/ai").then((s) => setAi(s.providers.length > 0), () => {});
@@ -125,6 +128,9 @@ function DesktopHome({ onQuit }: { onQuit: () => void }) {
       templates,
       actions: (
         <>
+          <button className="btn" onClick={() => setSync(true)}>
+            Backups &amp; sync
+          </button>
           <button className="btn" onClick={() => fetch("/api/open-data", { method: "POST" })}>
             Show files
           </button>
@@ -142,7 +148,12 @@ function DesktopHome({ onQuit }: { onQuit: () => void }) {
     }),
     [ai, onQuit],
   );
-  return <Home backend={backend} />;
+  return (
+    <>
+      <Home key={homeKey} backend={backend} />
+      {sync && <SyncPanel onClose={() => setSync(false)} onChanged={() => setHomeKey((k) => k + 1)} />}
+    </>
+  );
 }
 
 /* ---------------- board ---------------- */

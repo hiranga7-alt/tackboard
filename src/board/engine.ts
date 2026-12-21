@@ -42,10 +42,10 @@ type View = { x: number; y: number; z: number };
 type Act =
   | { k: "pan"; sx: number; sy: number; v: View }
   | { k: "pinch"; d: number; m: Pt; v: View }
+  | { k: "pen"; pts: [number, number][]; hl: boolean; pr?: number[] }
   | { k: "move"; p: Pt; o: Orig[]; started: boolean; box?: Box; targets?: { xs: number[]; ys: number[] } }
   | { k: "resize"; h: string; o: Item; started: boolean }
   | { k: "marq"; p: Pt; q: Pt; base: Set<string> }
-  | { k: "pen"; pts: [number, number][]; hl: boolean }
   | { k: "erase"; started: boolean }
   | { k: "line"; from: Item["from"]; to: Item["to"] }
   | { k: "make"; p: Pt; q: Pt };
@@ -1515,7 +1515,21 @@ export class BoardEngine {
 
   /* ================= pointer ================= */
 
+  /** A stylus has been used: from then on fingers move the view and never draw (palm rejection). */
+  private penSeen = false;
+  private lastTap: { t: number; x: number; y: number } | null = null;
   private down(e: PointerEvent) {
+    if (e.pointerType === "pen") this.penSeen = true;
+    // finger double-tap = double-click (edit text, open a video…)
+    if (e.pointerType === "touch") {
+      const now = performance.now();
+      const lt = this.lastTap;
+      this.lastTap = { t: now, x: e.clientX, y: e.clientY };
+      if (lt && now - lt.t < 320 && Math.hypot(lt.x - e.clientX, lt.y - e.clientY) < 24 && this.ptrs.size === 0) {
+        this.lastTap = null;
+        return this.dbl(e);
+      }
+    }
     if (this.editing) this.commitEdit();
     this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try {
@@ -1529,7 +1543,10 @@ export class BoardEngine {
     }
     if (this.ptrs.size > 2) return;
     const p = this.pt(e);
-    if (e.button === 1 || this.space || this.tool === "hand") {
+    const fingerPans =
+      e.pointerType === "touch" &&
+      ((this.penSeen && this.tool !== "select") || (this.tool === "select" && !hitTest(this.store.list(), p, this.get, this.view.z, undefined, this.prefs.precise)));
+    if (e.button === 1 || this.space || this.tool === "hand" || fingerPans) {
       e.preventDefault();
       this.act = { k: "pan", sx: e.clientX, sy: e.clientY, v: { ...this.view } };
       return this.cursor();
@@ -1575,7 +1592,7 @@ export class BoardEngine {
     switch (this.tool) {
       case "pen":
       case "highlighter":
-        this.act = { k: "pen", pts: [[p.x, p.y]], hl: this.tool === "highlighter" };
+        this.act = { k: "pen", pts: [[p.x, p.y]], hl: this.tool === "highlighter", ...(e.pointerType === "pen" && e.pressure > 0 && !this.tool.startsWith("high") ? { pr: [e.pressure] } : {}) };
         return;
       case "eraser":
         this.act = { k: "erase", started: false };
@@ -1715,6 +1732,7 @@ export class BoardEngine {
       }
       case "pen":
         a.pts.push([p.x, p.y]);
+        if (a.pr) a.pr.push(e.pressure || 0.5);
         return this.redraw();
       case "erase":
         return this.eraseAt(p);
@@ -1780,13 +1798,15 @@ export class BoardEngine {
         h = Math.max(1, Math.max(...ys) - y);
       // drop points closer than 1.5 screen pixels to keep strokes light
       const pts: [number, number][] = [];
+      const pr: number[] = [];
       let last: [number, number] | null = null;
-      for (const q of a.pts) {
-        if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) * this.view.z < 1.5) continue;
+      a.pts.forEach((q, i) => {
+        if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) * this.view.z < 1.5) return;
         pts.push([r2(q[0] - x), r2(q[1] - y)]);
+        if (a.pr) pr.push(Math.round((a.pr[i] ?? 0.5) * 100) / 100);
         last = q;
-      }
-      const stroke: Item = { id: uid(), type: "path", z: max + 1, x: r2(x), y: r2(y), w: r2(w), h: r2(h), w0: r2(w), h0: r2(h), pts, color: o.color, sw: o.width };
+      });
+      const stroke: Item = { id: uid(), type: "path", z: max + 1, x: r2(x), y: r2(y), w: r2(w), h: r2(h), w0: r2(w), h0: r2(h), pts, color: o.color, sw: o.width, ...(a.pr ? { pr } : {}) };
       if (a.hl) stroke.op = 0.35;
       this.store.set([stroke]);
     }

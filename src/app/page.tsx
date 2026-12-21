@@ -55,7 +55,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
                 </form>
               </>
             )}
-            {sp.error && <p className="err">Sign-in didn't work ({sp.error}). Try again.</p>}
+            {sp.error && (
+              <p className="err">
+                {sp.error === "domain"
+                  ? "Only accounts from your organisation can sign in here. Use your work email."
+                  : sp.error === "disabled"
+                    ? "This account has been turned off by an administrator."
+                    : `Sign-in didn't work (${sp.error}). Try again.`}
+              </p>
+            )}
           </div>
         )}
         <Link href="/demo" className="muted">

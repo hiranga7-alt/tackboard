@@ -7,7 +7,7 @@ import { Home, type HomeBackend } from "@/home/Home";
 import { signOutAction } from "../actions";
 import { createBoardWith, deleteTemplate, listBoards, listTemplates, moveBoard, removeBoard, saveTemplate, setBoardContent, starBoard } from "../home-actions";
 
-export function WebHome({ user }: { user: { name?: string | null; email?: string | null; image?: string | null } }) {
+export function WebHome({ user, admin }: { user: { name?: string | null; email?: string | null; image?: string | null }; admin?: boolean }) {
   const [ai, setAi] = useState(false);
   useEffect(() => {
     fetch("/api/ai")
@@ -40,13 +40,21 @@ export function WebHome({ user }: { user: { name?: string | null; email?: string
       actions: (
         <>
           <Bell />
+          {admin && (
+            <a className="btn" href="/admin">
+              Admin
+            </a>
+          )}
+          <a className="btn" href="/settings">
+            Settings
+          </a>
         <form action={signOutAction}>
           <button className="btn">Sign out</button>
         </form>
         </>
       ),
     }),
-    [user, ai],
+    [user, ai, admin],
   );
   return <Home backend={backend} />;
 }
